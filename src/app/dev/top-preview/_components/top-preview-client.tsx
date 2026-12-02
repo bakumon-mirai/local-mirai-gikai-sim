@@ -557,6 +557,7 @@ features: {
                 { key: "question-detail", label: "一般質問詳細" },
                 { key: "committees", label: "委員会" },
                 { key: "committee-detail", label: "委員会詳細" },
+                { key: "committee-transcript", label: "委員会やり取り" },
                 {
                   key: "press-conferences",
                   label: `${municipality.executiveTitle}会見`,

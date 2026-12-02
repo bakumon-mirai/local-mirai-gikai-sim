@@ -36,6 +36,11 @@ describe("resolvePreviewHref", () => {
       pathname: "/committees/somu/cm-1",
       itemId: "cm-1",
     });
+    expect(resolvePreviewHref("/committees/somu/cm-1/transcript")).toEqual({
+      page: "committee-transcript",
+      pathname: "/committees/somu/cm-1/transcript",
+      itemId: "cm-1",
+    });
     expect(resolvePreviewHref("/press-conferences").page).toBe(
       "press-conferences"
     );

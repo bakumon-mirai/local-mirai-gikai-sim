@@ -1542,6 +1542,8 @@ function CommitteeDetailPreview({
   features: FeatureState;
   selectedId?: string;
 }) {
+  const [viewStyle, setViewStyle] = useState<"standard" | "simple">("standard");
+
   if (!features.committeeMinutes) {
     return (
       <DisabledFeatureNotice
@@ -1553,23 +1555,132 @@ function CommitteeDetailPreview({
 
   const meeting =
     SAMPLE_COMMITTEES.find((c) => c.id === selectedId) ?? SAMPLE_COMMITTEES[0];
+  const transcriptHref = `/committees/${meeting.committeeSlug}/${meeting.id}/transcript`;
   const containerClass =
     homeLayout === "archive"
-      ? "mx-4 pc:mx-16 py-6 flex flex-col gap-8"
-      : "max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-8";
+      ? "mx-4 pc:mx-16 py-6 flex flex-col gap-6"
+      : "max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-6";
 
   const sampleSpeakers = ["佐藤 委員", "鈴木 委員", "担当課長"];
+
+  const topBar = (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <Link
+        href="/committees"
+        className="inline-flex items-center gap-1 text-sm text-mirai-text-muted hover:text-mirai-text"
+      >
+        <ArrowLeft className="size-3.5" />
+        {meeting.committeeName}の一覧へ戻る
+      </Link>
+      <div className="flex items-center gap-1.5">
+        <Button
+          type="button"
+          size="sm"
+          variant={viewStyle === "standard" ? "default" : "outline"}
+          onClick={() => setViewStyle("standard")}
+        >
+          標準レイアウト
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant={viewStyle === "simple" ? "default" : "outline"}
+          onClick={() => setViewStyle("simple")}
+        >
+          シンプルカード型
+        </Button>
+      </div>
+    </div>
+  );
+
+  if (viewStyle === "simple") {
+    return (
+      <div className={containerClass}>
+        {topBar}
+
+        <div className="rounded-[24px] bg-white border border-mirai-border p-6 flex flex-col gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1 rounded-full bg-archive-pill-bg px-3 py-1 text-xs font-bold text-archive-pill-text">
+              <Users className="size-3.5" />
+              {meeting.committeeName}
+            </span>
+            <span className="text-xs text-mirai-text-secondary">
+              {formatJapaneseDate(meeting.meetingDate)} 開催
+            </span>
+            {(meeting.speechCount ?? 0) > 0 && (
+              <span className="text-xs text-mirai-text-muted">
+                発言数: {meeting.speechCount}件
+              </span>
+            )}
+          </div>
+          <h1 className="font-rounded text-xl sm:text-2xl font-bold text-mirai-text">
+            {meeting.title}
+          </h1>
+          {meeting.summary && (
+            <p className="text-sm text-mirai-text-secondary leading-relaxed">
+              {meeting.summary}
+            </p>
+          )}
+        </div>
+
+        <div className="flex flex-col gap-4">
+          <h2 className="font-rounded text-lg font-bold text-mirai-text">
+            話し合われた議題（{meeting.topics.length}件）
+          </h2>
+          {meeting.topics.map((topic, idx) => (
+            <section
+              key={topic.id}
+              className="rounded-2xl bg-white border border-mirai-border p-5 flex flex-col gap-2.5"
+            >
+              <div className="flex items-center gap-2">
+                <span className="rounded-full bg-archive-surface-tint px-2.5 py-0.5 text-xs font-bold text-archive-accent-deep">
+                  議題 {idx + 1}
+                </span>
+                <h3 className="font-rounded text-base font-bold text-mirai-text">
+                  {topic.title}
+                </h3>
+              </div>
+              <p className="text-sm text-mirai-text-secondary leading-relaxed">
+                {topic.discussionSummary ??
+                  `${municipality.councilName}の委員からは、市民への分かりやすい周知と実施後の効果検証を求める意見が挙がりました。担当課からは段階的な改善を進める方針が示されました。`}
+              </p>
+              <div>
+                <Link
+                  href={transcriptHref}
+                  className="inline-flex items-center gap-1 text-xs font-medium text-archive-accent hover:underline"
+                >
+                  わかりやすいやり取りを読む
+                  <ArrowRight className="size-3.5" />
+                </Link>
+              </div>
+            </section>
+          ))}
+        </div>
+
+        <div className="rounded-2xl border border-mirai-border bg-white p-5">
+          <Link
+            href={transcriptHref}
+            className="inline-flex items-center gap-2 font-bold text-primary-accent hover:underline"
+          >
+            <FileText className="size-4" />
+            わかりやすいやり取りを読む（{meeting.speechCount ?? 24}発言）
+          </Link>
+        </div>
+
+        <div className="flex justify-end">
+          <span className="inline-flex items-center gap-1 text-xs font-medium text-archive-accent">
+            公式委員会記録（出典）を見る
+            <ExternalLink className="size-3.5" />
+          </span>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={containerClass}>
       <div className="flex flex-col gap-4">
-        <Link
-          href="/committees"
-          className="inline-flex items-center gap-1 text-sm text-mirai-text-muted hover:text-mirai-text"
-        >
-          <ArrowLeft className="size-3.5" />
-          {meeting.committeeName}の一覧へ戻る
-        </Link>
+        {topBar}
 
         {/* MeetingDetailView 相当 グラデーションヘッダー */}
         <div className="rounded-2xl bg-gradient-to-br from-mirai-gradient-start to-mirai-gradient-end px-6 py-6 flex flex-col gap-2">
@@ -1628,10 +1739,13 @@ function CommitteeDetailPreview({
                 </div>
               </div>
               <div className="mt-3 pl-9">
-                <span className="inline-flex items-center gap-1 text-sm font-medium text-primary-accent">
+                <Link
+                  href={transcriptHref}
+                  className="inline-flex items-center gap-1 text-sm font-medium text-primary-accent hover:underline"
+                >
                   わかりやすいやり取りを読む
                   <ArrowRight className="size-3.5" />
-                </span>
+                </Link>
               </div>
             </li>
           ))}
@@ -1640,18 +1754,272 @@ function CommitteeDetailPreview({
 
       {/* チャット形式やり取りカード */}
       <div className="rounded-2xl border border-mirai-border bg-white p-5">
-        <span className="inline-flex items-center gap-2 font-bold text-primary-accent">
+        <Link
+          href={transcriptHref}
+          className="inline-flex items-center gap-2 font-bold text-primary-accent hover:underline"
+        >
           <FileText className="size-4" />
           わかりやすいやり取りを読む（{meeting.speechCount ?? 24}発言）
-        </span>
+        </Link>
         <p className="mt-2 text-xs text-mirai-text-muted">
-          チャット形式で会議のやり取りをわかりやすく読めます。
+          チャット形式またはタイムライン形式で会議のやり取りをわかりやすく読めます。
         </p>
       </div>
 
       <div className="flex justify-end">
         <span className="inline-flex items-center gap-1 text-xs font-medium text-archive-accent">
           {municipality.councilName} 公式会議録を見る
+          <ExternalLink className="size-3.5" />
+        </span>
+      </div>
+    </div>
+  );
+}
+
+const SAMPLE_COMMITTEE_EXCHANGES = [
+  {
+    topicTitle: "オンライン申請の対象手続き拡大について",
+    messages: [
+      {
+        id: "ex-1",
+        side: "member" as const,
+        speaker: "佐藤 委員",
+        role: "総務企画委員会 委員",
+        text: "スマートフォンから手続きできる申請が増えてきましたが、高齢の方など操作に不安がある住民へのサポート体制はどうなっていますか？",
+      },
+      {
+        id: "ex-2",
+        side: "admin" as const,
+        speaker: "デジタル推進課長",
+        role: "執行部",
+        text: "区役所・支所の窓口に専任の案内スタッフを配置しているほか、地域公民館でのスマホ相談会を月2回開催しています。",
+      },
+      {
+        id: "ex-3",
+        side: "member" as const,
+        speaker: "鈴木 委員",
+        role: "総務企画委員会 委員",
+        text: "相談会の参加人数や利用者の満足度は把握していますか。紙の申請書との併用期間についても教えてください。",
+      },
+      {
+        id: "ex-4",
+        side: "admin" as const,
+        speaker: "デジタル推進課長",
+        role: "執行部",
+        text: "今年度は延べ420名が参加し、約9割から分かりやすかったと回答を得ています。紙の窓口申請も引き続き併用します。",
+      },
+    ],
+  },
+  {
+    topicTitle: "防災無線・LINE通知の連携改善",
+    messages: [
+      {
+        id: "ex-5",
+        side: "member" as const,
+        speaker: "佐藤 委員",
+        role: "総務企画委員会 委員",
+        text: "豪雨時に防災無線が聞き取りにくいという声があります。公式LINEやメール配信との同時発信は実現できますか？",
+      },
+      {
+        id: "ex-6",
+        side: "admin" as const,
+        speaker: "危機管理室長",
+        role: "執行部",
+        text: "秋のシステム更新にあわせ、避難情報の自動同時配信と多言語での通知対応を導入する予定です。",
+      },
+    ],
+  },
+];
+
+function CommitteeTranscriptPreview({
+  homeLayout,
+  municipality,
+  features,
+  selectedId,
+}: {
+  homeLayout: HomeLayoutOption;
+  municipality: MunicipalityPreset;
+  features: FeatureState;
+  selectedId?: string;
+}) {
+  const [viewStyle, setViewStyle] = useState<"chat" | "timeline">("chat");
+
+  if (!features.committeeMinutes) {
+    return (
+      <DisabledFeatureNotice
+        featureLabel="委員会議事録"
+        homeLayout={homeLayout}
+      />
+    );
+  }
+
+  const meeting =
+    SAMPLE_COMMITTEES.find((c) => c.id === selectedId) ?? SAMPLE_COMMITTEES[0];
+  const detailHref = `/committees/${meeting.committeeSlug}/${meeting.id}`;
+  const containerClass =
+    homeLayout === "archive"
+      ? "mx-4 pc:mx-16 py-6 flex flex-col gap-6"
+      : "max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-6";
+
+  return (
+    <div className={containerClass}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Link
+          href={detailHref}
+          className="inline-flex items-center gap-1 text-sm text-mirai-text-muted hover:text-mirai-text"
+        >
+          <ArrowLeft className="size-3.5" />
+          {meeting.committeeName}の詳細へ戻る
+        </Link>
+        <div className="flex items-center gap-1.5">
+          <Button
+            type="button"
+            size="sm"
+            variant={viewStyle === "chat" ? "default" : "outline"}
+            onClick={() => setViewStyle("chat")}
+          >
+            チャット形式
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant={viewStyle === "timeline" ? "default" : "outline"}
+            onClick={() => setViewStyle("timeline")}
+          >
+            タイムライン形式
+          </Button>
+        </div>
+      </div>
+
+      {/* ヘッダー */}
+      <div className="rounded-2xl bg-gradient-to-br from-mirai-gradient-start to-mirai-gradient-end px-6 py-5 flex flex-col gap-1.5">
+        <span className="text-xs font-medium text-primary-accent bg-white/80 rounded-full px-3 py-0.5 w-fit">
+          わかりやすいやり取り（要約）
+        </span>
+        <h1 className="text-lg sm:text-xl font-bold text-mirai-text">
+          {meeting.committeeName}（{formatJapaneseDate(meeting.meetingDate)}）
+        </h1>
+        <p className="text-xs text-mirai-text-secondary">
+          会議録の原文は表示せず、主なやり取りをわかりやすい表現で要約しています。正確な発言は公式会議録をご確認ください。
+        </p>
+      </div>
+
+      {viewStyle === "chat" ? (
+        /* パターン1: チャット形式 */
+        <div className="flex flex-col gap-6">
+          {SAMPLE_COMMITTEE_EXCHANGES.map((section) => (
+            <section
+              key={section.topicTitle}
+              className="rounded-2xl border border-mirai-border bg-white p-5 sm:p-6 flex flex-col gap-5"
+            >
+              <p className="text-center text-xs font-medium text-mirai-text-secondary bg-mirai-surface-muted rounded-full px-3.5 py-1 mx-auto">
+                {section.topicTitle}
+              </p>
+
+              <div className="flex flex-col gap-4">
+                {section.messages.map((msg) =>
+                  msg.side === "member" ? (
+                    <div
+                      key={msg.id}
+                      className="flex items-end justify-end gap-2"
+                    >
+                      <div className="max-w-[78%] flex flex-col items-end">
+                        <span className="mb-1 text-xs text-mirai-text-secondary">
+                          {msg.speaker}
+                        </span>
+                        <div className="bg-primary text-primary-foreground rounded-2xl rounded-br-sm px-4 py-3">
+                          <p className="text-sm leading-relaxed">{msg.text}</p>
+                        </div>
+                      </div>
+                      <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                        <User className="size-4" />
+                      </div>
+                    </div>
+                  ) : (
+                    <div key={msg.id} className="flex items-end gap-2">
+                      <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-mirai-surface-muted border border-mirai-border">
+                        <MessageCircle className="size-4 text-mirai-text-secondary" />
+                      </div>
+                      <div className="max-w-[78%]">
+                        <span className="mb-1 block text-xs text-mirai-text-secondary">
+                          {msg.speaker}（{msg.role}）
+                        </span>
+                        <div className="rounded-2xl rounded-bl-sm bg-mirai-surface border border-mirai-border px-4 py-3">
+                          <p className="text-sm leading-relaxed text-mirai-text">
+                            {msg.text}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  )
+                )}
+              </div>
+            </section>
+          ))}
+        </div>
+      ) : (
+        /* パターン2: タイムライン（発言録要約）形式 */
+        <div className="flex flex-col gap-6">
+          {SAMPLE_COMMITTEE_EXCHANGES.map((section, sIdx) => (
+            <section
+              key={section.topicTitle}
+              className="rounded-2xl border border-mirai-border bg-white p-5 flex flex-col gap-4"
+            >
+              <div className="flex items-center gap-2 border-b border-archive-divider pb-2.5">
+                <span className="rounded-full bg-archive-surface-tint px-2.5 py-0.5 text-xs font-bold text-archive-accent-deep">
+                  議題 {sIdx + 1}
+                </span>
+                <h2 className="font-rounded text-base font-bold text-mirai-text">
+                  {section.topicTitle}
+                </h2>
+              </div>
+
+              <ol className="relative border-l-2 border-archive-divider ml-2.5 pl-5 flex flex-col gap-4">
+                {section.messages.map((msg) => (
+                  <li key={msg.id} className="relative">
+                    <span
+                      className={cn(
+                        "absolute -left-[27px] top-1.5 size-3 rounded-full border-2 border-white",
+                        msg.side === "member"
+                          ? "bg-primary"
+                          : "bg-archive-accent"
+                      )}
+                    />
+                    <div className="flex flex-wrap items-center gap-2 mb-1">
+                      <span
+                        className={cn(
+                          "rounded-full px-2 py-0.5 text-[11px] font-bold",
+                          msg.side === "member"
+                            ? "bg-archive-pill-bg text-archive-pill-text"
+                            : "bg-mirai-surface-grouped text-mirai-text-secondary"
+                        )}
+                      >
+                        {msg.side === "member" ? "委員の質問" : "執行部の答弁"}
+                      </span>
+                      <span className="text-xs font-bold text-mirai-text">
+                        {msg.speaker}
+                      </span>
+                    </div>
+                    <p className="text-sm text-mirai-text leading-relaxed">
+                      {msg.text}
+                    </p>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          ))}
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Button variant="outline" size="sm" asChild>
+          <Link href={detailHref}>
+            <ArrowLeft className="size-3.5" />
+            委員会詳細に戻る
+          </Link>
+        </Button>
+        <span className="inline-flex items-center gap-1 text-xs font-medium text-archive-accent">
+          {municipality.councilName} 公式会議録（原文）を見る
           <ExternalLink className="size-3.5" />
         </span>
       </div>
@@ -1668,6 +2036,7 @@ function PressConferenceDetailPreview({
   municipality: MunicipalityPreset;
   features: FeatureState;
 }) {
+  const [viewStyle, setViewStyle] = useState<"standard" | "simple">("standard");
   const [openQaIndex, setOpenQaIndex] = useState<number | null>(0);
 
   if (!features.pressConferences) {
@@ -1681,8 +2050,8 @@ function PressConferenceDetailPreview({
 
   const containerClass =
     homeLayout === "archive"
-      ? "mx-4 pc:mx-16 py-6 flex flex-col gap-8"
-      : "max-w-2xl mx-auto px-4 sm:px-6 py-6 flex flex-col gap-8";
+      ? "mx-4 pc:mx-16 py-6 flex flex-col gap-6"
+      : "max-w-2xl mx-auto px-4 sm:px-6 py-6 flex flex-col gap-6";
 
   const sampleQa = [
     {
@@ -1695,17 +2064,106 @@ function PressConferenceDetailPreview({
     },
   ];
 
+  const topBar = (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <Link
+        href="/press-conferences"
+        className="inline-flex items-center gap-1 text-sm text-mirai-text-muted hover:text-mirai-text"
+      >
+        <ArrowLeft className="size-3.5" />
+        {municipality.executiveTitle}記者会見の一覧へ戻る
+      </Link>
+      <div className="flex items-center gap-1.5">
+        <Button
+          type="button"
+          size="sm"
+          variant={viewStyle === "standard" ? "default" : "outline"}
+          onClick={() => setViewStyle("standard")}
+        >
+          標準レイアウト
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant={viewStyle === "simple" ? "default" : "outline"}
+          onClick={() => setViewStyle("simple")}
+        >
+          シンプルカード型
+        </Button>
+      </div>
+    </div>
+  );
+
+  if (viewStyle === "simple") {
+    return (
+      <div className={containerClass}>
+        {topBar}
+
+        <div className="rounded-[24px] bg-white border border-mirai-border p-6 flex flex-col gap-3">
+          <div className="flex items-center gap-2 text-xs font-bold text-archive-accent">
+            <Megaphone className="size-4" />
+            <span>{municipality.executiveTitle}定例記者会見</span>
+          </div>
+          <h1 className="font-rounded text-xl sm:text-2xl font-bold text-mirai-text">
+            {formatJapaneseDatePlain(SAMPLE_LATEST_CONFERENCE.heldAt)} 定例記者会見
+          </h1>
+          <p className="text-xs sm:text-sm text-mirai-text-secondary">
+            {municipality.executiveTitle}
+            からの発表項目と、記者との主な質疑応答の要点をまとめています。
+          </p>
+        </div>
+
+        <section className="rounded-2xl bg-white border border-mirai-border p-5 flex flex-col gap-3">
+          <h2 className="font-rounded text-lg font-bold text-mirai-text">
+            発表項目（{SAMPLE_LATEST_CONFERENCE.topics.length}件）
+          </h2>
+          <ul className="divide-y divide-archive-divider">
+            {SAMPLE_LATEST_CONFERENCE.topics.map((topic, idx) => (
+              <li
+                key={topic.id}
+                className="py-3 first:pt-1 last:pb-0 flex flex-col gap-1"
+              >
+                <span className="text-xs font-bold text-archive-accent">
+                  項目 {idx + 1}
+                </span>
+                <p className="font-rounded text-sm sm:text-base font-bold text-mirai-text">
+                  {topic.title}
+                </p>
+                <p className="text-xs sm:text-sm text-mirai-text-secondary leading-relaxed">
+                  実施の背景・対象範囲・今後のスケジュールについて説明がありました。
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="rounded-2xl bg-white border border-mirai-border p-5 flex flex-col gap-3">
+          <h2 className="font-rounded text-lg font-bold text-mirai-text">
+            記者との主な質疑応答
+          </h2>
+          <div className="flex flex-col gap-3">
+            {sampleQa.map((item) => (
+              <div
+                key={item.q}
+                className="rounded-xl bg-mirai-surface p-4 flex flex-col gap-2"
+              >
+                <p className="text-xs sm:text-sm font-bold text-mirai-text">
+                  Q. {item.q}
+                </p>
+                <p className="text-xs sm:text-sm text-mirai-text-secondary leading-relaxed">
+                  A. {item.a}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+      </div>
+    );
+  }
+
   return (
     <div className={containerClass}>
-      <div>
-        <Link
-          href="/press-conferences"
-          className="inline-flex items-center gap-1 text-sm text-mirai-text-muted hover:text-mirai-text"
-        >
-          <ArrowLeft className="size-3.5" />
-          {municipality.executiveTitle}記者会見の一覧へ戻る
-        </Link>
-      </div>
+      {topBar}
 
       {/* PressConferenceDetail 相当 グラデーションヘッダー */}
       <div className="rounded-2xl bg-gradient-to-br from-mirai-gradient-start to-mirai-gradient-end px-6 py-6 flex flex-col gap-3">
@@ -1867,6 +2325,15 @@ export function SubpagePreviewRouter({
     case "committee-detail":
       return (
         <CommitteeDetailPreview
+          homeLayout={homeLayout}
+          municipality={municipality}
+          features={features}
+          selectedId={selectedId}
+        />
+      );
+    case "committee-transcript":
+      return (
+        <CommitteeTranscriptPreview
           homeLayout={homeLayout}
           municipality={municipality}
           features={features}

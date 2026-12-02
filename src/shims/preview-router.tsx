@@ -8,6 +8,7 @@ export type PreviewPageKey =
   | "question-detail"
   | "committees"
   | "committee-detail"
+  | "committee-transcript"
   | "press-conferences"
   | "press-conference-detail"
   | "search";
@@ -27,6 +28,7 @@ export const PREVIEW_PAGE_DEFAULT_PATH: Record<PreviewPageKey, string> = {
   "question-detail": "/questions/gq-1",
   committees: "/committees",
   "committee-detail": "/committees/somu/cm-1",
+  "committee-transcript": "/committees/somu/cm-1/transcript",
   "press-conferences": "/press-conferences",
   "press-conference-detail": "/press-conferences/2026-08-25",
   search: "/search",
@@ -88,6 +90,13 @@ export function resolvePreviewHref(href: string): PreviewRouteTarget {
       .slice("/committees/".length)
       .split("/")
       .filter(Boolean);
+    if (segments.length >= 3 && segments[2] === "transcript") {
+      return {
+        page: "committee-transcript",
+        pathname,
+        itemId: segments[1],
+      };
+    }
     if (segments.length >= 2) {
       return {
         page: "committee-detail",
