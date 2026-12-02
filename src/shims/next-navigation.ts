@@ -1,3 +1,5 @@
+import { usePreviewRouter } from "./preview-router";
+
 export function usePathname(): string {
-  return "/";
+  return usePreviewRouter().pathname;
 }

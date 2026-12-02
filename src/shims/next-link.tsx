@@ -1,4 +1,5 @@
 import type { AnchorHTMLAttributes, ReactNode } from "react";
+import { usePreviewRouter } from "./preview-router";
 
 type LinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"> & {
   href: string;
@@ -7,7 +8,7 @@ type LinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"> & {
 
 /**
  * 静的シミュレーター用の next/link シム。
- * プレビュー内のリンククリックで 404 遷移しないようイベントを無効化する。
+ * プレビュー内のリンククリックを仮想ルーターへ渡し、GitHub Pages 上でも 404 なしで遷移できる。
  */
 export default function Link({
   href,
@@ -15,12 +16,15 @@ export default function Link({
   children,
   ...rest
 }: LinkProps) {
+  const { navigate } = usePreviewRouter();
+
   return (
     <a
       href={href}
       onClick={(e) => {
         e.preventDefault();
         onClick?.(e);
+        navigate(href);
       }}
       {...rest}
     >

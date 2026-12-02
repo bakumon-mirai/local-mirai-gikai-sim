@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 export type FeaturedBillHighlightItem = {
@@ -44,8 +45,9 @@ export function FeaturedBillsHighlightSection({
 
       <div className="grid gap-3 md:grid-cols-2">
         {bills.map((bill) => (
-          <div
+          <Link
             key={bill.id}
+            href={`/bills/${bill.id}`}
             className="rounded-xl border border-mirai-border bg-white p-4 flex flex-col gap-1.5 hover:bg-archive-surface-tint transition-colors"
           >
             <div className="flex flex-wrap items-center gap-1.5">
@@ -69,7 +71,7 @@ export function FeaturedBillsHighlightSection({
             <p className="text-xs text-mirai-text-secondary leading-relaxed">
               {bill.summary}
             </p>
-          </div>
+          </Link>
         ))}
       </div>
     </section>

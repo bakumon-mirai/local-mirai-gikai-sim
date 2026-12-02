@@ -12,12 +12,14 @@ import {
   Send,
   Smartphone,
 } from "lucide-react";
+import Link from "next/link";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { DesktopNav } from "@/components/layouts/navigation/desktop-nav";
 import {
   buildMobileNavItems,
   buildPcNavItems,
+  isNavItemActive,
 } from "@/components/layouts/navigation/nav-items";
 import { PastSessionsSection } from "@/components/top/past-sessions-section";
 import { Button } from "@/components/ui/button";
@@ -31,6 +33,12 @@ import { FeaturedBillsHighlightSection } from "@/features/top-sections/server/co
 import { QuestionsSection } from "@/features/top-sections/server/components/questions-section";
 import { ThemeSection } from "@/features/top-sections/server/components/theme-section";
 import { cn } from "@/lib/utils";
+import {
+  PREVIEW_PAGE_DEFAULT_PATH,
+  type PreviewPageKey,
+  type PreviewRouteTarget,
+  PreviewRouterProvider,
+} from "@/shims/preview-router";
 import {
   MUNICIPALITY_PRESETS,
   type MunicipalityPresetKey,
@@ -59,6 +67,7 @@ import {
   buildSimulatorQueryString,
   parseSimulatorUrlParams,
 } from "../_utils/url-state";
+import { SubpagePreviewRouter } from "./subpage-previews";
 
 type ViewportOption = "desktop" | "mobile";
 
@@ -198,11 +207,37 @@ export function TopPreviewClient() {
     useState<BillsSessionStyleOption>(initialState.billsSessionStyle);
   const [municipalityKey, setMunicipalityKey] =
     useState<MunicipalityPresetKey>(initialState.municipalityKey);
+  const [activePage, setActivePage] = useState<PreviewPageKey>(
+    initialState.page
+  );
+  const [previewPathname, setPreviewPathname] = useState<string>(
+    PREVIEW_PAGE_DEFAULT_PATH[initialState.page]
+  );
+  const [selectedItemId, setSelectedItemId] = useState<string | undefined>(
+    undefined
+  );
+  const [previewSearchQuery, setPreviewSearchQuery] = useState<string>("");
   const [viewport, setViewport] = useState<ViewportOption>("desktop");
   const [copied, setCopied] = useState(false);
   const [urlCopied, setUrlCopied] = useState(false);
 
   const [features, setFeatures] = useState<FeatureState>(initialState.features);
+
+  const handleSelectPage = (page: PreviewPageKey) => {
+    setActivePage(page);
+    setPreviewPathname(PREVIEW_PAGE_DEFAULT_PATH[page]);
+    setSelectedItemId(undefined);
+    if (page !== "search") setPreviewSearchQuery("");
+  };
+
+  const handlePreviewNavigate = (target: PreviewRouteTarget) => {
+    setActivePage(target.page);
+    setPreviewPathname(target.pathname);
+    setSelectedItemId(target.itemId);
+    if (target.page === "search") {
+      setPreviewSearchQuery(target.searchQuery ?? "");
+    }
+  };
 
   const municipality = MUNICIPALITY_PRESETS[municipalityKey];
   const sessions = useMemo(
@@ -318,6 +353,7 @@ features: {
       sessionState,
       billsSessionStyle,
       municipalityKey,
+      page: activePage,
       features,
     });
     const baseUrl =
@@ -506,50 +542,104 @@ features: {
             ))}
           </div>
         </div>
+
+        <div className="flex flex-col gap-2 border-t border-mirai-border pt-4">
+          <span className="text-xs font-bold text-mirai-text-secondary">
+            表示ページ（プレビュー内のナビ・カードをクリックしても遷移できます）
+          </span>
+          <div className="flex flex-wrap gap-1.5">
+            {(
+              [
+                { key: "home", label: "トップ" },
+                { key: "bills", label: "議案一覧" },
+                { key: "bill-detail", label: "議案詳細" },
+                { key: "questions", label: "一般質問" },
+                { key: "committees", label: "委員会" },
+                {
+                  key: "press-conferences",
+                  label: `${municipality.executiveTitle}会見`,
+                },
+                { key: "search", label: "横断検索" },
+              ] as Array<{ key: PreviewPageKey; label: string }>
+            ).map(({ key, label }) => (
+              <Button
+                key={key}
+                type="button"
+                size="sm"
+                variant={activePage === key ? "default" : "outline"}
+                onClick={() => handleSelectPage(key)}
+              >
+                {label}
+              </Button>
+            ))}
+          </div>
+        </div>
       </div>
 
       {/* プレビュー領域（iframe で独立ビューポートを作り PC / スマホ幅のメディアクエリを正確に反映） */}
       <div className="flex justify-center">
         <PreviewViewportFrame viewport={viewport}>
-          <div className="w-full bg-mirai-surface">
-            {/* 疑似ヘッダー */}
-            <div className="bg-white border-b border-mirai-border px-4 py-3 flex items-center justify-between gap-3">
-              <span className="font-bold text-sm text-mirai-text whitespace-nowrap">
-                みらい議会＠{municipality.cityName}
-              </span>
-              {homeLayout === "archive" && viewport === "desktop" && (
-                <DesktopNav
-                  features={features}
-                  executiveTitle={municipality.executiveTitle}
-                />
-              )}
-              <div className="flex items-center gap-2 text-xs text-mirai-text-muted">
-                {features.search ? (
-                  <span className="inline-flex items-center gap-1 text-mirai-text-secondary">
-                    <Search className="size-3.5" />
-                    検索あり
-                  </span>
-                ) : (
-                  <span>検索なし</span>
+          <PreviewRouterProvider
+            pathname={previewPathname}
+            onNavigate={handlePreviewNavigate}
+          >
+            <div className="w-full bg-mirai-surface">
+              {/* 疑似ヘッダー */}
+              <div className="bg-white border-b border-mirai-border px-4 py-3 flex items-center justify-between gap-3">
+                <Link
+                  href="/"
+                  className="font-bold text-sm text-mirai-text whitespace-nowrap hover:text-archive-accent transition-colors"
+                >
+                  みらい議会＠{municipality.cityName}
+                </Link>
+                {homeLayout === "archive" && viewport === "desktop" && (
+                  <DesktopNav
+                    features={features}
+                    executiveTitle={municipality.executiveTitle}
+                  />
                 )}
-                {homeLayout === "bills" && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-mirai-surface-grouped px-2 py-0.5 text-mirai-text-secondary">
-                    <Menu className="size-3.5" />
-                    メニュー({pcNavItems.length})
-                  </span>
-                )}
+                <div className="flex items-center gap-2 text-xs text-mirai-text-muted">
+                  {features.search ? (
+                    <Link
+                      href="/search"
+                      className="inline-flex items-center gap-1 text-mirai-text-secondary hover:text-archive-accent"
+                    >
+                      <Search className="size-3.5" />
+                      検索あり
+                    </Link>
+                  ) : (
+                    <span>検索なし</span>
+                  )}
+                  {homeLayout === "bills" && (
+                    <Link
+                      href="/bills"
+                      className="inline-flex items-center gap-1 rounded-full bg-mirai-surface-grouped px-2 py-0.5 text-mirai-text-secondary hover:bg-archive-surface-tint"
+                    >
+                      <Menu className="size-3.5" />
+                      メニュー({pcNavItems.length})
+                    </Link>
+                  )}
+                </div>
               </div>
-            </div>
 
-            {/* 本体（PC幅で AI チャット ON のときは本番同様に右サイドパネルを並べる） */}
-            <div
-              className={cn(
-                "w-full",
-                features.aiChat && viewport === "desktop" && "flex items-start"
-              )}
-            >
-              <div className="flex-1 min-w-0">
-                {homeLayout === "archive" ? (
+              {/* 本体（PC幅で AI チャット ON のときは本番同様に右サイドパネルを並べる） */}
+              <div
+                className={cn(
+                  "w-full",
+                  features.aiChat && viewport === "desktop" && "flex items-start"
+                )}
+              >
+                <div className="flex-1 min-w-0">
+                  {activePage !== "home" ? (
+                    <SubpagePreviewRouter
+                      page={activePage}
+                      homeLayout={homeLayout}
+                      municipality={municipality}
+                      features={features}
+                      selectedId={selectedItemId}
+                      initialSearchQuery={previewSearchQuery}
+                    />
+                  ) : homeLayout === "archive" ? (
                   <div className="py-4">
                     <ArchiveHomeView
                       currentSession={currentSession}
@@ -684,8 +774,9 @@ features: {
 
                                 <div className="grid gap-3 md:grid-cols-2">
                                   {group.bills.map((bill) => (
-                                    <div
+                                    <Link
                                       key={bill.id}
+                                      href={`/bills/${bill.id}`}
                                       className="rounded-xl border border-mirai-border bg-white p-4 flex flex-col gap-1.5 hover:bg-archive-surface-tint transition-colors"
                                     >
                                       <div className="flex flex-wrap items-center gap-1.5">
@@ -704,12 +795,15 @@ features: {
                                       <p className="text-xs text-mirai-text-secondary leading-relaxed">
                                         {bill.summary}
                                       </p>
-                                    </div>
+                                    </Link>
                                   ))}
                                 </div>
 
                                 {group.hasMore && (
-                                  <div className="rounded-xl border border-mirai-border bg-white px-4 py-3 flex items-center justify-between text-xs font-bold text-mirai-text">
+                                  <Link
+                                    href="/bills"
+                                    className="rounded-xl border border-mirai-border bg-white px-4 py-3 flex items-center justify-between text-xs font-bold text-mirai-text hover:bg-archive-surface-tint transition-colors"
+                                  >
                                     <span>
                                       その他の{group.tagLabel}議案はこちら
                                     </span>
@@ -717,7 +811,7 @@ features: {
                                       className="size-4 text-mirai-text-muted shrink-0"
                                       aria-hidden
                                     />
-                                  </div>
+                                  </Link>
                                 )}
                               </div>
                             ))}
@@ -833,21 +927,23 @@ features: {
             {/* スマホボトムナビのイメージ */}
             {homeLayout === "archive" && mobileNavItems.length > 1 && (
               <div className="border-t border-archive-divider bg-white px-3 py-2 flex items-center justify-around text-xs text-mirai-text-secondary">
-                {mobileNavItems.map((item, idx) => (
-                  <span
+                {mobileNavItems.map((item) => (
+                  <Link
                     key={item.href}
+                    href={item.href}
                     className={cn(
-                      "px-2.5 py-1 rounded-full",
-                      idx === 0 &&
+                      "px-2.5 py-1 rounded-full transition-colors",
+                      isNavItemActive(item, previewPathname) &&
                         "bg-archive-pill-bg text-archive-pill-text font-medium"
                     )}
                   >
                     {item.label}
-                  </span>
+                  </Link>
                 ))}
               </div>
             )}
           </div>
+          </PreviewRouterProvider>
         </PreviewViewportFrame>
       </div>
 

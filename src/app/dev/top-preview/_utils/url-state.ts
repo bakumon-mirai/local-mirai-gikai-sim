@@ -1,8 +1,19 @@
+import type { PreviewPageKey } from "@/shims/preview-router";
 import type { MunicipalityPresetKey } from "../_data/sample-top-data";
 
 export type HomeLayoutOption = "bills" | "archive";
 export type SessionStateOption = "closed" | "in_session";
 export type BillsSessionStyleOption = "card" | "bar";
+
+const VALID_PAGES = new Set<PreviewPageKey>([
+  "home",
+  "bills",
+  "bill-detail",
+  "questions",
+  "committees",
+  "press-conferences",
+  "search",
+]);
 
 export type FeatureState = {
   bills: boolean;
@@ -20,6 +31,7 @@ export type SimulatorState = {
   sessionState: SessionStateOption;
   billsSessionStyle: BillsSessionStyleOption;
   municipalityKey: MunicipalityPresetKey;
+  page: PreviewPageKey;
   features: FeatureState;
 };
 
@@ -28,6 +40,7 @@ export const DEFAULT_SIMULATOR_STATE: SimulatorState = {
   sessionState: "closed",
   billsSessionStyle: "card",
   municipalityKey: "city",
+  page: "home",
   features: {
     bills: true,
     featuredBills: true,
@@ -83,12 +96,19 @@ export function parseSimulatorUrlParams(search: string): SimulatorState {
       ? rawMuni
       : DEFAULT_SIMULATOR_STATE.municipalityKey;
 
+  const rawPage = params.get("page") as PreviewPageKey | null;
+  const page: PreviewPageKey =
+    rawPage && VALID_PAGES.has(rawPage)
+      ? rawPage
+      : DEFAULT_SIMULATOR_STATE.page;
+
   const d = DEFAULT_SIMULATOR_STATE.features;
   return {
     homeLayout,
     sessionState,
     billsSessionStyle,
     municipalityKey,
+    page,
     features: {
       bills: parseBoolParam(params, "bills", d.bills),
       featuredBills: parseBoolParam(params, "featuredBills", d.featuredBills),
@@ -123,6 +143,9 @@ export function buildSimulatorQueryString(state: SimulatorState): string {
   params.set("muni", state.municipalityKey);
   if (state.sessionState !== "closed") {
     params.set("session", state.sessionState);
+  }
+  if (state.page !== "home") {
+    params.set("page", state.page);
   }
   params.set("bills", state.features.bills ? "1" : "0");
   params.set("featuredBills", state.features.featuredBills ? "1" : "0");
