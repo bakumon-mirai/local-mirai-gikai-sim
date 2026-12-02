@@ -125,6 +125,20 @@ const SAMPLE_FACTION_STANCES = [
   },
 ];
 
+const SAMPLE_MEMBER_STANCES = [
+  { name: "山田 太郎", faction: "みらい市民の会", stance: "賛成" as const },
+  { name: "佐藤 花子", faction: "みらい市民の会", stance: "賛成" as const },
+  { name: "鈴木 一郎", faction: "改革ネットワーク", stance: "賛成" as const },
+  { name: "高橋 美咲", faction: "改革ネットワーク", stance: "賛成" as const },
+  { name: "田中 健太", faction: "くらしと未来クラブ", stance: "賛成" as const },
+  { name: "伊藤 直美", faction: "無所属", stance: "賛成" as const },
+  { name: "渡辺 誠", faction: "自治フォーラム", stance: "反対" as const },
+  { name: "中村 裕子", faction: "自治フォーラム", stance: "反対" as const },
+  { name: "小林 大輔", faction: "無所属", stance: "欠席" as const },
+];
+
+type StanceGranularity = "faction" | "member" | "unknown";
+
 function DisabledFeatureNotice({
   featureLabel,
   homeLayout,
@@ -387,6 +401,9 @@ function BillDetailPreview({
   const [detailStyle, setDetailStyle] = useState<"standard" | "compact">(
     "standard"
   );
+  const [stanceMode, setStanceMode] = useState<StanceGranularity>(
+    features.showFactionStances ? "faction" : "unknown"
+  );
 
   if (!features.bills) {
     return (
@@ -409,6 +426,172 @@ function BillDetailPreview({
     ? "mx-4 pc:mx-16 pt-6 pb-10"
     : "max-w-4xl mx-auto pb-10";
   const innerPadClass = isArchiveLayout ? "" : "px-4 sm:px-6 lg:px-8";
+
+  const forCount = SAMPLE_MEMBER_STANCES.filter(
+    (m) => m.stance === "賛成"
+  ).length;
+  const againstCount = SAMPLE_MEMBER_STANCES.filter(
+    (m) => m.stance === "反対"
+  ).length;
+  const absentCount = SAMPLE_MEMBER_STANCES.filter(
+    (m) => m.stance === "欠席"
+  ).length;
+
+  const stanceSwitcher = (
+    <div className="flex flex-wrap items-center gap-1.5">
+      <Button
+        type="button"
+        size="sm"
+        variant={stanceMode === "faction" ? "default" : "outline"}
+        onClick={() => setStanceMode("faction")}
+      >
+        会派別賛否
+      </Button>
+      <Button
+        type="button"
+        size="sm"
+        variant={stanceMode === "member" ? "default" : "outline"}
+        onClick={() => setStanceMode("member")}
+      >
+        各議員別賛否
+      </Button>
+      <Button
+        type="button"
+        size="sm"
+        variant={stanceMode === "unknown" ? "default" : "outline"}
+        onClick={() => setStanceMode("unknown")}
+      >
+        可否のみ・不明
+      </Button>
+    </div>
+  );
+
+  const renderStanceBody = (compact: boolean) => {
+    if (stanceMode === "faction") {
+      if (compact) {
+        return (
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            {SAMPLE_FACTION_STANCES.map((f) => (
+              <div
+                key={f.name}
+                className="rounded-xl border border-mirai-border p-3.5 flex flex-col gap-1"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-bold text-mirai-text">
+                    {f.name}
+                  </span>
+                  <span
+                    className={cn(
+                      "rounded-full px-2.5 py-0.5 text-xs font-bold",
+                      f.stance === "賛成"
+                        ? "bg-archive-pill-bg text-archive-pill-text"
+                        : "bg-archive-coral-bg text-archive-coral-text"
+                    )}
+                  >
+                    {f.stance}
+                  </span>
+                </div>
+                <p className="text-xs text-mirai-text-secondary">{f.comment}</p>
+              </div>
+            ))}
+          </div>
+        );
+      }
+      return (
+        <div className="rounded-2xl border border-mirai-border bg-white px-6 py-2">
+          {SAMPLE_FACTION_STANCES.map((f) => (
+            <div
+              key={f.name}
+              className="flex flex-col gap-2 py-4 border-b border-mirai-border last:border-0"
+            >
+              <div className="flex items-center justify-between gap-4">
+                <span className="font-semibold text-base text-mirai-text">
+                  {f.name}
+                </span>
+                <span
+                  className={cn(
+                    "shrink-0 px-4 py-1.5 rounded-full text-sm font-bold",
+                    f.stance === "賛成"
+                      ? "bg-archive-pill-bg text-primary-accent"
+                      : "bg-archive-coral-bg text-archive-coral-text"
+                  )}
+                >
+                  {f.stance}
+                </span>
+              </div>
+              <p className="text-sm leading-relaxed text-mirai-text-secondary">
+                {f.comment}
+              </p>
+            </div>
+          ))}
+        </div>
+      );
+    }
+
+    if (stanceMode === "member") {
+      return (
+        <div className="rounded-2xl border border-mirai-border bg-white p-5 flex flex-col gap-4">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <span className="rounded-full bg-archive-pill-bg px-3 py-1 font-bold text-primary-accent">
+              賛成 {forCount}名
+            </span>
+            <span className="rounded-full bg-archive-coral-bg px-3 py-1 font-bold text-archive-coral-text">
+              反対 {againstCount}名
+            </span>
+            <span className="rounded-full bg-mirai-surface-grouped px-3 py-1 font-medium text-mirai-text-secondary">
+              欠席・退席 {absentCount}名
+            </span>
+          </div>
+          <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-3">
+            {SAMPLE_MEMBER_STANCES.map((m) => (
+              <div
+                key={m.name}
+                className="rounded-xl border border-mirai-border px-3.5 py-2.5 flex items-center justify-between gap-2"
+              >
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-mirai-text truncate">
+                    {m.name}
+                  </p>
+                  <p className="text-[11px] text-mirai-text-secondary truncate">
+                    {m.faction}
+                  </p>
+                </div>
+                <span
+                  className={cn(
+                    "shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold",
+                    m.stance === "賛成"
+                      ? "bg-archive-pill-bg text-primary-accent"
+                      : m.stance === "反対"
+                        ? "bg-archive-coral-bg text-archive-coral-text"
+                        : "bg-mirai-surface-grouped text-mirai-text-secondary"
+                  )}
+                >
+                  {m.stance}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <div className="rounded-2xl border border-mirai-border bg-white p-5 flex flex-col gap-2">
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <span className="text-sm font-bold text-mirai-text">
+            本会議採決結果
+          </span>
+          <span className="rounded-full bg-archive-pill-bg px-3 py-1 text-xs font-bold text-archive-pill-text">
+            {bill.statusLabel}（賛成多数）
+          </span>
+        </div>
+        <p className="text-xs text-mirai-text-secondary leading-relaxed">
+          {municipality.councilName}
+          では各議員・会派別の賛否内訳が公式に公開されていないため、議案全体の議決結果のみを表示しています（不明・非公開）。
+        </p>
+      </div>
+    );
+  };
 
   const styleSwitcher = (
     <div
@@ -515,53 +698,18 @@ function BillDetailPreview({
             </div>
           </div>
 
-          <div className="rounded-[24px] bg-white border border-mirai-border p-6 flex flex-col gap-3">
+          <div className="rounded-[24px] bg-white border border-mirai-border p-6 flex flex-col gap-4">
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <h2 className="font-rounded text-lg font-bold text-mirai-text">
-                {features.showFactionStances ? "会派別の賛否" : "議決結果"}
+                {stanceMode === "faction"
+                  ? "会派別の賛否"
+                  : stanceMode === "member"
+                    ? "各議員の賛否"
+                    : "議決結果（賛否内訳不明）"}
               </h2>
-              <span className="text-xs text-mirai-text-muted">
-                {municipality.councilName} 公式議決結果より
-              </span>
+              {stanceSwitcher}
             </div>
-            {features.showFactionStances ? (
-              <div className="grid gap-2.5 sm:grid-cols-2">
-                {SAMPLE_FACTION_STANCES.map((f) => (
-                  <div
-                    key={f.name}
-                    className="rounded-xl border border-mirai-border p-3.5 flex flex-col gap-1"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-bold text-mirai-text">
-                        {f.name}
-                      </span>
-                      <span
-                        className={cn(
-                          "rounded-full px-2.5 py-0.5 text-xs font-bold",
-                          f.stance === "賛成"
-                            ? "bg-archive-pill-bg text-archive-pill-text"
-                            : "bg-archive-coral-bg text-archive-coral-text"
-                        )}
-                      >
-                        {f.stance}
-                      </span>
-                    </div>
-                    <p className="text-xs text-mirai-text-secondary">
-                      {f.comment}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="rounded-xl bg-mirai-surface p-4 flex items-center justify-between gap-3">
-                <span className="text-sm text-mirai-text">
-                  本会議採決結果（会派別賛否は非表示設定）
-                </span>
-                <span className="rounded-full bg-archive-pill-bg px-3 py-1 text-xs font-bold text-archive-pill-text">
-                  {bill.statusLabel}
-                </span>
-              </div>
-            )}
+            {renderStanceBody(true)}
           </div>
 
           <div>
@@ -721,41 +869,20 @@ function BillDetailPreview({
           </section>
         </div>
 
-        {/* 🗳️ 会派の賛否（FactionStanceCard 相当・showFactionStances ON 時のみ表示） */}
-        {features.showFactionStances && (
-          <div>
-            <h2 className="text-[22px] font-bold text-mirai-text mb-4">
-              🗳️会派の賛否
+        {/* 🗳️ 賛否セクション（会派別 / 各議員別 / 可否のみ・不明の3パターン切替） */}
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-[22px] font-bold text-mirai-text">
+              {stanceMode === "faction"
+                ? "🗳️ 会派の賛否"
+                : stanceMode === "member"
+                  ? "🗳️ 各議員の賛否"
+                  : "🗳️ 議決結果（賛否内訳不明）"}
             </h2>
-            <div className="rounded-2xl border border-mirai-border bg-white px-6 py-2">
-              {SAMPLE_FACTION_STANCES.map((f) => (
-                <div
-                  key={f.name}
-                  className="flex flex-col gap-2 py-4 border-b border-mirai-border last:border-0"
-                >
-                  <div className="flex items-center justify-between gap-4">
-                    <span className="font-semibold text-base text-mirai-text">
-                      {f.name}
-                    </span>
-                    <span
-                      className={cn(
-                        "shrink-0 px-4 py-1.5 rounded-full text-sm font-bold",
-                        f.stance === "賛成"
-                          ? "bg-archive-pill-bg text-primary-accent"
-                          : "bg-archive-coral-bg text-archive-coral-text"
-                      )}
-                    >
-                      {f.stance}
-                    </span>
-                  </div>
-                  <p className="text-sm leading-relaxed text-mirai-text-secondary">
-                    {f.comment}
-                  </p>
-                </div>
-              ))}
-            </div>
+            {stanceSwitcher}
           </div>
-        )}
+          {renderStanceBody(false)}
+        </div>
 
         {/* 出典・免責事項（BillDisclaimer 相当） */}
         <div className="rounded-xl bg-mirai-surface-grouped p-4 text-xs text-mirai-text-secondary leading-relaxed">
