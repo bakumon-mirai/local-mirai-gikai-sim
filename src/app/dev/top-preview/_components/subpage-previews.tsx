@@ -8,6 +8,7 @@ import {
   ChevronRight,
   ExternalLink,
   FileText,
+  Landmark,
   Megaphone,
   MessageCircle,
   MessageSquareText,
@@ -1114,6 +1115,92 @@ function QuestionsListPreview({
   );
 }
 
+const SAMPLE_COMMITTEE_ARCHIVES = [
+  {
+    slug: "somu",
+    name: "総務企画委員会",
+    typeLabel: "常任委員会",
+    meetingCount: 8,
+    latestMeetingDate: "2026-08-18",
+    pastMeetings: [
+      {
+        id: "cm-1",
+        meetingDate: "2026-08-18",
+        topics: [
+          "オンライン申請の対象手続き拡大について",
+          "防災無線・LINE通知の連携改善",
+        ],
+      },
+      {
+        id: "cm-1",
+        meetingDate: "2026-06-15",
+        topics: [
+          "公共施設の老朽化対策と再配置計画",
+          "自治体DX推進計画の中間評価",
+        ],
+      },
+      {
+        id: "cm-1",
+        meetingDate: "2026-03-12",
+        topics: ["新年度一般会計予算（総務費）の審査"],
+      },
+    ],
+  },
+  {
+    slug: "bunkyo",
+    name: "文教厚生委員会",
+    typeLabel: "常任委員会",
+    meetingCount: 7,
+    latestMeetingDate: "2026-08-12",
+    pastMeetings: [
+      {
+        id: "cm-2",
+        meetingDate: "2026-08-12",
+        topics: ["学校体育館への空調設備導入スケジュール"],
+      },
+      {
+        id: "cm-2",
+        meetingDate: "2026-06-11",
+        topics: [
+          "放課後児童クラブの定員拡充と支援員確保",
+          "休日夜間診療所の運営体制",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "kensetsu",
+    name: "建設環境委員会",
+    typeLabel: "常任委員会",
+    meetingCount: 6,
+    latestMeetingDate: "2026-07-28",
+    pastMeetings: [
+      {
+        id: "cm-1",
+        meetingDate: "2026-07-28",
+        topics: [
+          "地域公共交通（コミュニティバス）の路線見直し",
+          "通学路の歩道整備進捗",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "yosan",
+    name: "予算特別委員会",
+    typeLabel: "特別委員会",
+    meetingCount: 4,
+    latestMeetingDate: "2026-03-19",
+    pastMeetings: [
+      {
+        id: "cm-1",
+        meetingDate: "2026-03-19",
+        topics: ["令和8年度当初予算案の総括質疑"],
+      },
+    ],
+  },
+];
+
 function CommitteesListPreview({
   homeLayout,
   municipality,
@@ -1123,7 +1210,12 @@ function CommitteesListPreview({
   municipality: MunicipalityPreset;
   features: FeatureState;
 }) {
+  const [viewStyle, setViewStyle] = useState<"archive" | "filter">("archive");
+  const [selectedArchiveSlug, setSelectedArchiveSlug] = useState<string | null>(
+    null
+  );
   const [selectedCommittee, setSelectedCommittee] = useState<string>("すべて");
+  const [selectedYear, setSelectedYear] = useState<string>("すべて");
   const committeeNames = useMemo(
     () => [
       "すべて",
@@ -1148,29 +1240,257 @@ function CommitteesListPreview({
 
   const containerClass =
     homeLayout === "archive"
-      ? "mx-4 pc:mx-16 py-6 flex flex-col gap-6"
-      : "max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-6";
+      ? "mx-4 pc:mx-16 py-6 flex flex-col gap-8"
+      : "max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-8";
+
+  const selectedArchive = selectedArchiveSlug
+    ? SAMPLE_COMMITTEE_ARCHIVES.find((a) => a.slug === selectedArchiveSlug) ??
+      null
+    : null;
+
+  const modeSwitcher = (
+    <div className="flex items-center gap-1.5 shrink-0">
+      <Button
+        type="button"
+        size="sm"
+        variant={viewStyle === "archive" ? "default" : "outline"}
+        onClick={() => {
+          setViewStyle("archive");
+          setSelectedArchiveSlug(null);
+        }}
+      >
+        標準レイアウト（アーカイブ型）
+      </Button>
+      <Button
+        type="button"
+        size="sm"
+        variant={viewStyle === "filter" ? "default" : "outline"}
+        onClick={() => {
+          setViewStyle("filter");
+          setSelectedArchiveSlug(null);
+        }}
+      >
+        会議一覧フィルタ型
+      </Button>
+    </div>
+  );
+
+  // 標準レイアウト内で個別委員会の過去開催履歴を開いた状態（CommitteeArchiveView 相当）
+  if (viewStyle === "archive" && selectedArchive) {
+    return (
+      <div className={containerClass}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="px-0 text-mirai-text-muted hover:text-mirai-text"
+            onClick={() => setSelectedArchiveSlug(null)}
+          >
+            <ArrowLeft className="size-3.5" />
+            委員会一覧へ戻る
+          </Button>
+          {modeSwitcher}
+        </div>
+
+        <div className="rounded-2xl bg-gradient-to-br from-mirai-gradient-start to-mirai-gradient-end px-6 py-6 flex flex-col gap-2">
+          <span className="text-xs font-medium text-primary-accent bg-white/70 rounded-full px-3 py-1 w-fit">
+            {selectedArchive.typeLabel}
+          </span>
+          <h1 className="text-xl sm:text-2xl font-bold text-mirai-text leading-snug">
+            {selectedArchive.name}
+          </h1>
+          <p className="text-sm text-mirai-text-secondary">
+            開催日ごとに、話し合われた議題を新しい順に並べています（全
+            {selectedArchive.meetingCount}回開催）。
+          </p>
+        </div>
+
+        <ul className="flex flex-col gap-4">
+          {selectedArchive.pastMeetings.map((m, idx) => (
+            <li key={`${m.meetingDate}-${idx}`}>
+              <Link
+                href={`/committees/${selectedArchive.slug}/${m.id}`}
+                className="block rounded-2xl border border-mirai-border bg-white p-5 hover:border-primary/50 hover:shadow-md transition-all"
+              >
+                <div className="flex items-center gap-2 text-sm font-bold text-mirai-text">
+                  <CalendarDays className="size-4 text-primary-accent" />
+                  {formatJapaneseDate(m.meetingDate)}
+                </div>
+                <ol className="mt-3 space-y-1.5">
+                  {m.topics.map((t, tIdx) => (
+                    <li
+                      key={t}
+                      className="flex gap-2 text-sm text-mirai-text-secondary leading-relaxed"
+                    >
+                      <span className="shrink-0 text-mirai-text-muted">
+                        {tIdx + 1}.
+                      </span>
+                      <span>{t}</span>
+                    </li>
+                  ))}
+                </ol>
+                <span className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-primary-accent">
+                  くわしく見る
+                  <ChevronRight className="size-3.5" />
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
+
+  if (viewStyle === "archive") {
+    const archiveTypes = ["常任委員会", "特別委員会"] as const;
+    return (
+      <div className={containerClass}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <nav className="flex items-center gap-1.5 text-xs text-mirai-text-secondary">
+            <Link href="/" className="hover:text-archive-accent">
+              ホーム
+            </Link>
+            <ChevronRight className="size-3.5" />
+            <span className="text-mirai-text font-medium">委員会</span>
+          </nav>
+          {modeSwitcher}
+        </div>
+
+        <header className="rounded-2xl bg-gradient-to-br from-mirai-gradient-start to-mirai-gradient-end px-6 py-6 flex flex-col gap-3">
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-primary-accent bg-white/70 rounded-full px-3 py-1 w-fit">
+            <Landmark className="size-3.5" />
+            委員会アーカイブ
+          </span>
+          <h1 className="text-xl sm:text-2xl font-bold text-mirai-text leading-snug">
+            委員会で話し合われたこと
+          </h1>
+          <p className="text-sm text-mirai-text-secondary leading-relaxed">
+            {municipality.councilName}
+            には、テーマごとにくわしく議論する「委員会」があります。それぞれの委員会でどんな議題が話し合われたのかを、会議ごとに記録して残していきます。
+          </p>
+        </header>
+
+        {/* 最近の委員会 */}
+        <section className="flex flex-col gap-4">
+          <h2 className="text-lg font-bold text-mirai-text">最近の委員会</h2>
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {SAMPLE_COMMITTEES.map((m) => (
+              <li key={m.id}>
+                <Link
+                  href={`/committees/${m.committeeSlug}/${m.id}`}
+                  className="flex h-full flex-col rounded-2xl border border-mirai-border bg-white p-5 hover:border-primary/50 hover:shadow-md transition-all"
+                >
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-mirai-text-muted">
+                    <CalendarDays className="size-3.5" />
+                    {formatJapaneseDate(m.meetingDate)}
+                    <span className="text-xs text-primary-accent bg-mirai-gradient-end rounded-full px-2 py-0.5 font-medium">
+                      常任委員会
+                    </span>
+                  </div>
+                  <div className="mt-2 font-bold text-mirai-text">
+                    {m.committeeName}
+                  </div>
+                  <ul className="mt-2 space-y-1">
+                    {m.topics.map((t) => (
+                      <li
+                        key={t.id}
+                        className="flex gap-1.5 text-sm text-mirai-text-secondary leading-relaxed"
+                      >
+                        <span className="shrink-0 text-mirai-text-muted">
+                          ・
+                        </span>
+                        <span>{t.title}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <span className="mt-auto pt-3 inline-flex items-center gap-1 text-sm font-medium text-primary-accent">
+                    くわしく見る
+                    <ChevronRight className="size-3.5" />
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {/* 種別ごとの委員会アーカイブ（クリックで過去開催一覧へ） */}
+        {archiveTypes.map((typeLabel) => {
+          const items = SAMPLE_COMMITTEE_ARCHIVES.filter(
+            (a) => a.typeLabel === typeLabel
+          );
+          if (items.length === 0) return null;
+          return (
+            <section key={typeLabel} className="flex flex-col gap-4">
+              <h2 className="text-lg font-bold text-mirai-text">{typeLabel}</h2>
+              <ul className="grid gap-3 sm:grid-cols-2">
+                {items.map((a) => (
+                  <li key={a.slug}>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="w-full h-auto justify-between gap-2 rounded-2xl border border-mirai-border bg-white p-4 text-left hover:border-primary/50 hover:bg-white hover:shadow-md transition-all"
+                      onClick={() => setSelectedArchiveSlug(a.slug)}
+                    >
+                      <div>
+                        <div className="font-bold text-mirai-text text-base">
+                          {a.name}
+                        </div>
+                        <div className="mt-1 text-xs font-normal text-mirai-text-muted">
+                          {a.meetingCount}回開催・最新{" "}
+                          {formatJapaneseDate(a.latestMeetingDate)}
+                        </div>
+                      </div>
+                      <ChevronRight className="size-4 shrink-0 text-primary-accent" />
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          );
+        })}
+      </div>
+    );
+  }
 
   return (
     <div className={containerClass}>
-      <SubpageHeader
-        title="委員会の話し合い"
-        description={`${municipality.councilName}の各常任委員会・特別委員会で話し合われた議題の要約です。`}
-        breadcrumbLabel="委員会"
-      />
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <SubpageHeader
+          title="委員会の話し合い"
+          description={`${municipality.councilName}の各常任委員会・特別委員会で話し合われた議題の要約です。委員会名と年度で過去の開催も絞り込めます。`}
+          breadcrumbLabel="委員会"
+        />
+        {modeSwitcher}
+      </div>
 
-      <div className="flex flex-wrap gap-2">
-        {committeeNames.map((name) => (
-          <Button
-            key={name}
-            type="button"
-            size="sm"
-            variant={selectedCommittee === name ? "default" : "outline"}
-            onClick={() => setSelectedCommittee(name)}
-          >
-            {name}
-          </Button>
-        ))}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap gap-2">
+          {committeeNames.map((name) => (
+            <Button
+              key={name}
+              type="button"
+              size="sm"
+              variant={selectedCommittee === name ? "default" : "outline"}
+              onClick={() => setSelectedCommittee(name)}
+            >
+              {name}
+            </Button>
+          ))}
+        </div>
+        <div className="flex items-center gap-1.5">
+          {["すべて", "令和8年", "令和7年"].map((yr) => (
+            <Button
+              key={yr}
+              type="button"
+              size="sm"
+              variant={selectedYear === yr ? "default" : "outline"}
+              onClick={() => setSelectedYear(yr)}
+            >
+              {yr}
+            </Button>
+          ))}
+        </div>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
