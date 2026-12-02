@@ -26,6 +26,7 @@ import { ArchiveHomeView } from "@/features/top-sections/server/components/archi
 import { CommitteeSection } from "@/features/top-sections/server/components/committee-section";
 import { FeaturedBillsHighlightSection } from "@/features/top-sections/server/components/featured-bills-highlight-section";
 import { QuestionsSection } from "@/features/top-sections/server/components/questions-section";
+import { ThemeSection } from "@/features/top-sections/server/components/theme-section";
 import { cn } from "@/lib/utils";
 import {
   MUNICIPALITY_PRESETS,
@@ -560,7 +561,7 @@ features: {
                       </div>
                     </div>
 
-                    {/* 福岡市版と同様に、記者会見・委員会・一般質問を議案の上へ配置（議事録ベースパーツを活用） */}
+                    {/* 記者会見・委員会・一般質問を議案の上へ配置（議事録ベースパーツを活用） */}
                     {(features.pressConferences ||
                       features.committeeMinutes ||
                       features.generalQuestions) && (
@@ -668,6 +669,14 @@ features: {
                           のため、議案パーツは非表示になります。議案を出さない自治体では
                           homeLayout: &quot;archive&quot; をおすすめします。
                         </div>
+                      )}
+
+                      {/* 横断検索・8テーマ（features.search ON 時に表示） */}
+                      {features.search && (
+                        <ThemeSection
+                          governmentTerm={municipality.governmentTerm}
+                          className="rounded-2xl border border-mirai-border bg-white p-5"
+                        />
                       )}
 
                       {/* ヘッダーメニュー・横断検索の反映確認 */}

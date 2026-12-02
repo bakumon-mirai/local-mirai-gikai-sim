@@ -107,15 +107,14 @@
   --color-mirai-progress-fill: #a9e89d;
 
   /*
-   * Gradient endpoints（尼崎市版：あまがさき藍・藤ラベンダー系）
-   * @see FORK_GUIDELINES.md 4. カラーテーマの変更
+   * Gradient endpoints（シミュレーター用カラーテーマ）
    */
   --color-mirai-gradient-start: #b5ade8;
   --color-mirai-gradient-end: #dcd8f7;
 
   /*
    * --- 議事録ベース UI（homeLayout: "archive"）用カラー・トークン（archive-*） ---
-   * 尼崎市版のブランドカラー（--primary: #4b3f8f）に調和し、WCAG AA（4.5:1 以上）を満たす配色。
+   * ブランドカラー（--primary: #4b3f8f）に調和し、WCAG AA（4.5:1 以上）を満たす配色。
    */
   --color-archive-accent: #362c6e;
   /* リンク・強調文字・バー塗り（白比 11.7:1） */
@@ -153,7 +152,7 @@
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
-  /* 尼崎市版ブランドカラー（あまがさき藍系） */
+  /* ブランドカラー */
   --primary: #4b3f8f;
   --primary-accent: #362c6e;
   --primary-foreground: oklch(0.985 0 0);
