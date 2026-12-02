@@ -437,7 +437,7 @@ function BillDetailPreview({
           variant={detailStyle === "standard" ? "default" : "outline"}
           onClick={() => setDetailStyle("standard")}
         >
-          標準（本家・福岡市版）
+          標準レイアウト
         </Button>
         <Button
           type="button"
@@ -1209,29 +1209,29 @@ function SearchPreview({
 
   const matchingBills = features.bills
     ? ALL_SAMPLE_BILLS.filter(
-        (b) =>
-          !trimmed ||
-          b.title.includes(trimmed) ||
-          b.summary.includes(trimmed) ||
-          b.tagLabel.includes(trimmed)
-      )
+      (b) =>
+        !trimmed ||
+        b.title.includes(trimmed) ||
+        b.summary.includes(trimmed) ||
+        b.tagLabel.includes(trimmed)
+    )
     : [];
   const matchingQuestions = features.generalQuestions
     ? SAMPLE_QUESTIONS.filter(
-        (q) =>
-          !trimmed ||
-          (q.summary ?? "").includes(trimmed) ||
-          q.topics.some((t) => t.title.includes(trimmed))
-      )
+      (q) =>
+        !trimmed ||
+        (q.summary ?? "").includes(trimmed) ||
+        q.topics.some((t) => t.title.includes(trimmed))
+    )
     : [];
   const matchingCommittees = features.committeeMinutes
     ? SAMPLE_COMMITTEES.filter(
-        (c) =>
-          !trimmed ||
-          c.committeeName.includes(trimmed) ||
-          (c.summary ?? "").includes(trimmed) ||
-          c.topics.some((t) => t.title.includes(trimmed))
-      )
+      (c) =>
+        !trimmed ||
+        c.committeeName.includes(trimmed) ||
+        (c.summary ?? "").includes(trimmed) ||
+        c.topics.some((t) => t.title.includes(trimmed))
+    )
     : [];
 
   const totalHits =
@@ -1392,7 +1392,7 @@ function QuestionDetailPreview({
             variant={viewStyle === "chat" ? "default" : "outline"}
             onClick={() => setViewStyle("chat")}
           >
-            チャット形式（福岡市版）
+            チャット形式
           </Button>
           <Button
             type="button"
@@ -1431,7 +1431,7 @@ function QuestionDetailPreview({
       </div>
 
       {viewStyle === "chat" ? (
-        /* 福岡市版 QuestionChatView 相当（LINE風吹き出し形式） */
+        /* QuestionChatView 相当（吹き出しチャット形式） */
         <div className="rounded-2xl border border-mirai-border bg-white p-5 sm:p-6 flex flex-col gap-8">
           {question.topics.map((topic, idx) => (
             <div key={`${topic.title}-${idx}`} className="flex flex-col gap-3">
@@ -1571,7 +1571,7 @@ function CommitteeDetailPreview({
           {meeting.committeeName}の一覧へ戻る
         </Link>
 
-        {/* 福岡市版 MeetingDetailView 相当 グラデーションヘッダー */}
+        {/* MeetingDetailView 相当 グラデーションヘッダー */}
         <div className="rounded-2xl bg-gradient-to-br from-mirai-gradient-start to-mirai-gradient-end px-6 py-6 flex flex-col gap-2">
           <span className="text-xs font-medium text-primary-accent bg-white/70 rounded-full px-3 py-1 w-fit">
             常任委員会
@@ -1707,7 +1707,7 @@ function PressConferenceDetailPreview({
         </Link>
       </div>
 
-      {/* 福岡市版 PressConferenceDetail 相当 グラデーションヘッダー */}
+      {/* PressConferenceDetail 相当 グラデーションヘッダー */}
       <div className="rounded-2xl bg-gradient-to-br from-mirai-gradient-start to-mirai-gradient-end px-6 py-6 flex flex-col gap-3">
         <span className="inline-flex items-center gap-1.5 text-xs font-medium text-primary-accent bg-white/70 rounded-full px-3 py-1 w-fit">
           📅 {formatJapaneseDatePlain(SAMPLE_LATEST_CONFERENCE.heldAt)}
