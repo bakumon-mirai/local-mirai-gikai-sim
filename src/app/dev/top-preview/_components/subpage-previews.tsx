@@ -381,6 +381,227 @@ function BillsListPreview({
   );
 }
 
+const SAMPLE_BILL_DISCUSSIONS = [
+  {
+    id: "bd-1",
+    stage: "本会議質疑",
+    side: "member" as const,
+    speaker: "山田 太郎 議員",
+    faction: "みらい市民の会",
+    text: "対象世帯の拡大に伴う初年度と来年度以降の財源見通しについて、持続可能な設計になっているか確認します。",
+  },
+  {
+    id: "bd-2",
+    stage: "本会議質疑",
+    side: "admin" as const,
+    speaker: "財政部長",
+    faction: "執行部",
+    text: "国・県の補助メニューを最大限活用し、市単独負担分についても中期財政計画の枠内で賄える見込みです。",
+  },
+  {
+    id: "bd-3",
+    stage: "委員会審査",
+    side: "member" as const,
+    speaker: "渡辺 誠 委員",
+    faction: "自治フォーラム",
+    text: "オンライン申請を前提とすると、スマートフォンを持たない世帯が取り残される懸念があります。窓口や郵送の案内はどう担保しますか。",
+  },
+  {
+    id: "bd-4",
+    stage: "委員会審査",
+    side: "admin" as const,
+    speaker: "担当課長",
+    faction: "執行部",
+    text: "対象世帯には紙の案内通知を個別送付し、市役所・支所の窓口および郵送でも同条件で申請できる体制を維持します。",
+  },
+];
+
+function BillDiscussionSection({
+  municipality,
+  compact = false,
+}: {
+  municipality: MunicipalityPreset;
+  compact?: boolean;
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [viewStyle, setViewStyle] = useState<"chat" | "timeline">("chat");
+
+  return (
+    <div className="flex flex-col gap-3">
+      {!compact && (
+        <h2 className="text-[22px] font-bold text-mirai-text">
+          💬 定例会での質疑・議論
+        </h2>
+      )}
+      <div
+        className={cn(
+          "bg-white border border-mirai-border overflow-hidden",
+          compact ? "rounded-[24px] p-6" : "rounded-2xl p-5 sm:p-6"
+        )}
+      >
+        {compact && (
+          <h2 className="font-rounded text-lg font-bold text-mirai-text mb-3 flex items-center gap-1.5">
+            <MessageCircle className="size-4 text-archive-accent" />
+            定例会での質疑・議論
+          </h2>
+        )}
+
+        {/* 議論の要約（常時表示） */}
+        <div className="rounded-xl bg-mirai-surface p-4 flex flex-col gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-full bg-archive-pill-bg px-2.5 py-0.5 text-[11px] font-bold text-archive-pill-text">
+              議論の要約
+            </span>
+            <span className="text-xs text-mirai-text-secondary">
+              本会議質疑・委員会審査（{SAMPLE_BILL_DISCUSSIONS.length}発言）
+            </span>
+          </div>
+          <p className="text-sm text-mirai-text leading-relaxed">
+            財源の中長期的な持続可能性と、オンライン申請が難しい住民への窓口・郵送サポートのあり方が主な論点となりました。執行部からは中期財政計画内での確保と、紙の個別通知・窓口申請の併用を継続する方針が示されました。
+          </p>
+        </div>
+
+        {/* アコーディオントリガー */}
+        <div className="mt-3">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="w-full justify-between"
+            onClick={() => setIsOpen((prev) => !prev)}
+          >
+            <span className="inline-flex items-center gap-1.5 font-bold">
+              <MessageSquareText className="size-4 text-archive-accent" />
+              {isOpen
+                ? "質疑のやり取りを閉じる"
+                : `質疑のやり取りをくわしく見る（${SAMPLE_BILL_DISCUSSIONS.length}発言）`}
+            </span>
+            <ChevronDown
+              className={cn(
+                "size-4 text-mirai-text-muted transition-transform",
+                isOpen && "rotate-180"
+              )}
+            />
+          </Button>
+        </div>
+
+        {/* 展開コンテンツ（チャット形式 / タイムライン形式の2パターン切替） */}
+        {isOpen && (
+          <div className="mt-4 pt-4 border-t border-archive-divider flex flex-col gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-medium text-mirai-text-secondary">
+                表示形式を切り替えできます
+              </span>
+              <div className="flex items-center gap-1.5">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={viewStyle === "chat" ? "default" : "outline"}
+                  onClick={() => setViewStyle("chat")}
+                >
+                  チャット形式
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={viewStyle === "timeline" ? "default" : "outline"}
+                  onClick={() => setViewStyle("timeline")}
+                >
+                  タイムライン形式
+                </Button>
+              </div>
+            </div>
+
+            {viewStyle === "chat" ? (
+              <div className="flex flex-col gap-4">
+                {SAMPLE_BILL_DISCUSSIONS.map((msg) =>
+                  msg.side === "member" ? (
+                    <div
+                      key={msg.id}
+                      className="flex items-end justify-end gap-2"
+                    >
+                      <div className="max-w-[80%] flex flex-col items-end">
+                        <span className="mb-1 text-xs text-mirai-text-secondary">
+                          {msg.stage} · {msg.speaker}（{msg.faction}）
+                        </span>
+                        <div className="bg-primary text-primary-foreground rounded-2xl rounded-br-sm px-4 py-3">
+                          <p className="text-sm leading-relaxed">{msg.text}</p>
+                        </div>
+                      </div>
+                      <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                        <User className="size-4" />
+                      </div>
+                    </div>
+                  ) : (
+                    <div key={msg.id} className="flex items-end gap-2">
+                      <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-mirai-surface-muted border border-mirai-border">
+                        <MessageCircle className="size-4 text-mirai-text-secondary" />
+                      </div>
+                      <div className="max-w-[80%]">
+                        <span className="mb-1 block text-xs text-mirai-text-secondary">
+                          {msg.speaker}（{msg.faction}）
+                        </span>
+                        <div className="rounded-2xl rounded-bl-sm bg-mirai-surface border border-mirai-border px-4 py-3">
+                          <p className="text-sm leading-relaxed text-mirai-text">
+                            {msg.text}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  )
+                )}
+              </div>
+            ) : (
+              <ol className="relative border-l-2 border-archive-divider ml-2.5 pl-5 flex flex-col gap-4">
+                {SAMPLE_BILL_DISCUSSIONS.map((msg) => (
+                  <li key={msg.id} className="relative">
+                    <span
+                      className={cn(
+                        "absolute -left-[27px] top-1.5 size-3 rounded-full border-2 border-white",
+                        msg.side === "member"
+                          ? "bg-primary"
+                          : "bg-archive-accent"
+                      )}
+                    />
+                    <div className="flex flex-wrap items-center gap-2 mb-1">
+                      <span className="rounded-full bg-mirai-surface-warm px-2 py-0.5 text-[11px] font-medium text-archive-beige-text">
+                        {msg.stage}
+                      </span>
+                      <span
+                        className={cn(
+                          "rounded-full px-2 py-0.5 text-[11px] font-bold",
+                          msg.side === "member"
+                            ? "bg-archive-pill-bg text-archive-pill-text"
+                            : "bg-mirai-surface-grouped text-mirai-text-secondary"
+                        )}
+                      >
+                        {msg.side === "member" ? "質問" : "答弁"}
+                      </span>
+                      <span className="text-xs font-bold text-mirai-text">
+                        {msg.speaker}
+                      </span>
+                    </div>
+                    <p className="text-sm text-mirai-text leading-relaxed">
+                      {msg.text}
+                    </p>
+                  </li>
+                ))}
+              </ol>
+            )}
+
+            <div className="flex justify-end">
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-archive-accent">
+                {municipality.councilName} 公式会議録で発言を確認
+                <ExternalLink className="size-3.5" />
+              </span>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 const BILL_PROGRESS_STEPS = [
   "議案\n上程",
   "委員会\n審査",
@@ -699,6 +920,8 @@ function BillDetailPreview({
             </div>
           </div>
 
+          <BillDiscussionSection municipality={municipality} compact />
+
           <div className="rounded-[24px] bg-white border border-mirai-border p-6 flex flex-col gap-4">
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <h2 className="font-rounded text-lg font-bold text-mirai-text">
@@ -869,6 +1092,9 @@ function BillDetailPreview({
             </ul>
           </section>
         </div>
+
+        {/* 💬 定例会での質疑・議論（議論の要約＋アコーディオン内チャット/タイムライン切替） */}
+        <BillDiscussionSection municipality={municipality} />
 
         {/* 🗳️ 賛否セクション（会派別 / 各議員別 / 可否のみ・不明の3パターン切替） */}
         <div className="flex flex-col gap-4">
@@ -1245,7 +1471,7 @@ function CommitteesListPreview({
 
   const selectedArchive = selectedArchiveSlug
     ? SAMPLE_COMMITTEE_ARCHIVES.find((a) => a.slug === selectedArchiveSlug) ??
-      null
+    null
     : null;
 
   const modeSwitcher = (
