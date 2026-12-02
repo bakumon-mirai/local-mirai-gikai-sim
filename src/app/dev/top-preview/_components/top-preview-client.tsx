@@ -20,7 +20,9 @@ import {
 } from "@/components/layouts/navigation/nav-items";
 import { PastSessionsSection } from "@/components/top/past-sessions-section";
 import { Button } from "@/components/ui/button";
+import { CurrentCouncilSession } from "@/features/council-sessions/client/components/current-council-session";
 import { resolveSessionSlots } from "@/features/council-sessions/shared/utils/resolve-session-slot-status";
+import { InSessionHero } from "@/features/top-hero/server/components/in-session-hero";
 import { PressConferenceCard } from "@/features/top-hero/server/components/press-conference-card";
 import { ArchiveHomeView } from "@/features/top-sections/server/components/archive-home-view";
 import { CommitteeSection } from "@/features/top-sections/server/components/committee-section";
@@ -51,6 +53,7 @@ import {
 
 type HomeLayoutOption = "bills" | "archive";
 type SessionStateOption = "closed" | "in_session";
+type BillsSessionStyleOption = "hero" | "banner";
 type ViewportOption = "desktop" | "mobile";
 
 type FeatureState = {
@@ -186,6 +189,8 @@ export function TopPreviewClient() {
   const [homeLayout, setHomeLayout] = useState<HomeLayoutOption>("archive");
   const [sessionState, setSessionState] =
     useState<SessionStateOption>("closed");
+  const [billsSessionStyle, setBillsSessionStyle] =
+    useState<BillsSessionStyleOption>("hero");
   const [municipalityKey, setMunicipalityKey] =
     useState<MunicipalityPresetKey>("city");
   const [viewport, setViewport] = useState<ViewportOption>("desktop");
@@ -401,28 +406,22 @@ features: {
               表示状態 / 画面幅
             </span>
             <div className="flex flex-wrap gap-1.5">
-              {homeLayout === "archive" && (
-                <>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant={sessionState === "closed" ? "default" : "outline"}
-                    onClick={() => setSessionState("closed")}
-                  >
-                    閉会中
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant={
-                      sessionState === "in_session" ? "default" : "outline"
-                    }
-                    onClick={() => setSessionState("in_session")}
-                  >
-                    会期中
-                  </Button>
-                </>
-              )}
+              <Button
+                type="button"
+                size="sm"
+                variant={sessionState === "closed" ? "default" : "outline"}
+                onClick={() => setSessionState("closed")}
+              >
+                閉会中
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant={sessionState === "in_session" ? "default" : "outline"}
+                onClick={() => setSessionState("in_session")}
+              >
+                会期中
+              </Button>
               <Button
                 type="button"
                 size="sm"
@@ -444,6 +443,30 @@ features: {
             </div>
           </div>
         </div>
+
+        {homeLayout === "bills" && (
+          <div className="flex flex-wrap items-center gap-2 border-t border-mirai-border pt-4">
+            <span className="text-xs font-bold text-mirai-text-secondary mr-1">
+              議案中心の会期表示:
+            </span>
+            <Button
+              type="button"
+              size="sm"
+              variant={billsSessionStyle === "hero" ? "default" : "outline"}
+              onClick={() => setBillsSessionStyle("hero")}
+            >
+              案1: 会期中ヒーロー（進捗＋流れ）
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={billsSessionStyle === "banner" ? "default" : "outline"}
+              onClick={() => setBillsSessionStyle("banner")}
+            >
+              案2: 開会・閉会バー（従来型）
+            </Button>
+          </div>
+        )}
 
         <div className="flex flex-col gap-2">
           <span className="text-xs font-bold text-mirai-text-secondary">
@@ -547,19 +570,51 @@ features: {
                   </div>
                 ) : (
                   <div className="bg-white">
-                    {/* ヒーロー */}
-                    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-                      <div className="rounded-2xl bg-mirai-gradient p-8 text-mirai-text">
-                        <p className="text-xs font-medium text-primary-accent">
-                          議案中心レイアウト（homeLayout: &quot;bills&quot;）
-                        </p>
-                        <p className="mt-2 text-xl font-bold leading-relaxed">
-                          いま{municipality.councilName}で議論されていること
-                          <br />
-                          やさしい言葉で説明します
-                        </p>
+                    {/* ヒーロー＆会期表示（案1: 会期中ヒーロー / 案2: 開会・閉会バー） */}
+                    {billsSessionStyle === "hero" && currentSession ? (
+                      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+                        <InSessionHero
+                          session={currentSession}
+                          today={today}
+                          counts={{ deliberatingBills: 4, questioners: 12 }}
+                          statusLabel="いま会期中"
+                          councilName={municipality.councilName}
+                          showBills={features.bills}
+                          showGeneralQuestions={features.generalQuestions}
+                          className="rounded-[28px] bg-archive-hero p-6 pc:rounded-[32px] pc:p-8"
+                        />
                       </div>
-                    </div>
+                    ) : (
+                      <>
+                        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+                          <div className="rounded-2xl bg-mirai-gradient p-8 text-mirai-text">
+                            <p className="text-xs font-medium text-primary-accent">
+                              議案中心レイアウト（homeLayout: &quot;bills&quot;）
+                            </p>
+                            <p className="mt-2 text-xl font-bold leading-relaxed">
+                              いま{municipality.councilName}で議論されていること
+                              <br />
+                              やさしい言葉で説明します
+                            </p>
+                            {billsSessionStyle === "hero" && nextSession && (
+                              <div className="mt-4 inline-flex flex-wrap items-center gap-2 rounded-full bg-white/85 px-3.5 py-1.5 text-xs text-mirai-text">
+                                <span className="rounded-full bg-mirai-surface-warm px-2 py-0.5 font-bold text-archive-beige-text">
+                                  閉会中
+                                </span>
+                                <span>
+                                  次回: {nextSession.name}（
+                                  {nextSession.start_date.replaceAll("-", ".")}
+                                  〜予定）
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                        {billsSessionStyle === "banner" && (
+                          <CurrentCouncilSession session={currentSession} />
+                        )}
+                      </>
+                    )}
 
                     {/* 記者会見・委員会・一般質問を議案の上へ配置（議事録ベースパーツを活用） */}
                     {(features.pressConferences ||

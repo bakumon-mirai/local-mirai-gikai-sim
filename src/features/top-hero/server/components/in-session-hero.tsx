@@ -3,6 +3,7 @@ import Link from "next/link";
 import { siteConfig } from "@/config/site.config";
 import type { CouncilSession } from "@/features/council-sessions/shared/types";
 import { routes } from "@/lib/routes";
+import { cn } from "@/lib/utils";
 import {
   buildInSessionLead,
   buildSessionSteps,
@@ -19,6 +20,7 @@ type Props = {
   councilName?: string;
   showBills?: boolean;
   showGeneralQuestions?: boolean;
+  className?: string;
 };
 
 const STEP_TAGS = {
@@ -35,6 +37,7 @@ export function InSessionHero({
   councilName = siteConfig.councilName,
   showBills = siteConfig.features.bills,
   showGeneralQuestions = siteConfig.features.generalQuestions,
+  className = "mx-4 mt-2 rounded-[28px] bg-archive-hero p-6 pc:mx-16 pc:rounded-[36px] pc:p-11",
 }: Props) {
   const progress = calcSessionProgress(
     session.start_date,
@@ -56,7 +59,7 @@ export function InSessionHero({
       : null;
 
   return (
-    <section className="mx-4 mt-2 rounded-[28px] bg-archive-hero p-6 pc:mx-16 pc:rounded-[36px] pc:p-11">
+    <section className={cn(className)}>
       <div className="grid gap-8 pc:grid-cols-2 pc:gap-10">
         <div className="flex flex-col gap-4">
           <div className="flex flex-wrap gap-2">
