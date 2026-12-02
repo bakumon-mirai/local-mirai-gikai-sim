@@ -10,8 +10,11 @@ const VALID_PAGES = new Set<PreviewPageKey>([
   "bills",
   "bill-detail",
   "questions",
+  "question-detail",
   "committees",
+  "committee-detail",
   "press-conferences",
+  "press-conference-detail",
   "search",
 ]);
 

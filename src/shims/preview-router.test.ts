@@ -20,20 +20,29 @@ describe("resolvePreviewHref", () => {
     });
   });
 
-  it("一般質問・委員会・記者会見パスを各ページに解決する", () => {
+  it("一般質問・委員会・記者会見の一覧と詳細パスをそれぞれ解決する", () => {
     expect(resolvePreviewHref("/questions").page).toBe("questions");
     expect(resolvePreviewHref("/sessions/r8-09/questions").page).toBe(
       "questions"
     );
-    expect(resolvePreviewHref("/committees/soumu/m-1")).toEqual({
-      page: "committees",
-      pathname: "/committees",
-      itemId: "soumu",
+    expect(resolvePreviewHref("/questions/gq-1")).toEqual({
+      page: "question-detail",
+      pathname: "/questions/gq-1",
+      itemId: "gq-1",
     });
-    expect(resolvePreviewHref("/press-conferences/2026-08-20")).toEqual({
-      page: "press-conferences",
-      pathname: "/press-conferences",
-      itemId: "2026-08-20",
+    expect(resolvePreviewHref("/committees").page).toBe("committees");
+    expect(resolvePreviewHref("/committees/somu/cm-1")).toEqual({
+      page: "committee-detail",
+      pathname: "/committees/somu/cm-1",
+      itemId: "cm-1",
+    });
+    expect(resolvePreviewHref("/press-conferences").page).toBe(
+      "press-conferences"
+    );
+    expect(resolvePreviewHref("/press-conferences/2026-08-25")).toEqual({
+      page: "press-conference-detail",
+      pathname: "/press-conferences/2026-08-25",
+      itemId: "2026-08-25",
     });
   });
 

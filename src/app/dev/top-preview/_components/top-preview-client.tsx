@@ -554,10 +554,16 @@ features: {
                 { key: "bills", label: "議案一覧" },
                 { key: "bill-detail", label: "議案詳細" },
                 { key: "questions", label: "一般質問" },
+                { key: "question-detail", label: "一般質問詳細" },
                 { key: "committees", label: "委員会" },
+                { key: "committee-detail", label: "委員会詳細" },
                 {
                   key: "press-conferences",
                   label: `${municipality.executiveTitle}会見`,
+                },
+                {
+                  key: "press-conference-detail",
+                  label: `${municipality.executiveTitle}会見詳細`,
                 },
                 { key: "search", label: "横断検索" },
               ] as Array<{ key: PreviewPageKey; label: string }>

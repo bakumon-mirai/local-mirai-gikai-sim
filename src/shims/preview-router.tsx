@@ -5,8 +5,11 @@ export type PreviewPageKey =
   | "bills"
   | "bill-detail"
   | "questions"
+  | "question-detail"
   | "committees"
+  | "committee-detail"
   | "press-conferences"
+  | "press-conference-detail"
   | "search";
 
 export type PreviewRouteTarget = {
@@ -21,8 +24,11 @@ export const PREVIEW_PAGE_DEFAULT_PATH: Record<PreviewPageKey, string> = {
   bills: "/bills",
   "bill-detail": "/bills/featured-1",
   questions: "/questions",
+  "question-detail": "/questions/gq-1",
   committees: "/committees",
+  "committee-detail": "/committees/somu/cm-1",
   "press-conferences": "/press-conferences",
+  "press-conference-detail": "/press-conferences/2026-08-25",
   search: "/search",
 };
 
@@ -60,36 +66,54 @@ export function resolvePreviewHref(href: string): PreviewRouteTarget {
     return { page: "bills", pathname: "/bills" };
   }
 
+  if (pathname.startsWith("/questions/")) {
+    const questionId =
+      pathname.slice("/questions/".length).split("/")[0] || undefined;
+    return {
+      page: "question-detail",
+      pathname,
+      itemId: questionId,
+    };
+  }
+
   if (
     pathname === "/questions" ||
-    pathname.startsWith("/questions/") ||
     /^\/sessions\/[^/]+\/questions(\/|$)/.test(pathname)
   ) {
-    const questionId = pathname.startsWith("/questions/")
-      ? pathname.slice("/questions/".length).split("/")[0] || undefined
-      : undefined;
-    return { page: "questions", pathname: "/questions", itemId: questionId };
+    return { page: "questions", pathname: "/questions" };
   }
 
-  if (pathname === "/committees" || pathname.startsWith("/committees/")) {
-    const slug = pathname.startsWith("/committees/")
-      ? pathname.slice("/committees/".length).split("/")[0] || undefined
-      : undefined;
-    return { page: "committees", pathname: "/committees", itemId: slug };
+  if (pathname.startsWith("/committees/")) {
+    const segments = pathname
+      .slice("/committees/".length)
+      .split("/")
+      .filter(Boolean);
+    if (segments.length >= 2) {
+      return {
+        page: "committee-detail",
+        pathname,
+        itemId: segments[1],
+      };
+    }
+    return { page: "committees", pathname: "/committees", itemId: segments[0] };
   }
 
-  if (
-    pathname === "/press-conferences" ||
-    pathname.startsWith("/press-conferences/")
-  ) {
-    const slug = pathname.startsWith("/press-conferences/")
-      ? pathname.slice("/press-conferences/".length).split("/")[0] || undefined
-      : undefined;
+  if (pathname === "/committees") {
+    return { page: "committees", pathname: "/committees" };
+  }
+
+  if (pathname.startsWith("/press-conferences/")) {
+    const slug =
+      pathname.slice("/press-conferences/".length).split("/")[0] || undefined;
     return {
-      page: "press-conferences",
-      pathname: "/press-conferences",
+      page: "press-conference-detail",
+      pathname,
       itemId: slug,
     };
+  }
+
+  if (pathname === "/press-conferences") {
+    return { page: "press-conferences", pathname: "/press-conferences" };
   }
 
   return { page: "home", pathname: "/" };
