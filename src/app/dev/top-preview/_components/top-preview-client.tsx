@@ -4,6 +4,7 @@ import {
   Check,
   ChevronRight,
   Copy,
+  Link2,
   Menu,
   MessageCircle,
   Monitor,
@@ -50,22 +51,16 @@ import {
   measurePreviewHeight,
   syncHeadStyles,
 } from "../_utils/preview-frame";
+import {
+  type BillsSessionStyleOption,
+  type FeatureState,
+  type HomeLayoutOption,
+  type SessionStateOption,
+  buildSimulatorQueryString,
+  parseSimulatorUrlParams,
+} from "../_utils/url-state";
 
-type HomeLayoutOption = "bills" | "archive";
-type SessionStateOption = "closed" | "in_session";
-type BillsSessionStyleOption = "hero" | "banner";
 type ViewportOption = "desktop" | "mobile";
-
-type FeatureState = {
-  bills: boolean;
-  featuredBills: boolean;
-  showFactionStances: boolean;
-  generalQuestions: boolean;
-  committeeMinutes: boolean;
-  pressConferences: boolean;
-  search: boolean;
-  aiChat: boolean;
-};
 
 const FEATURE_LABELS: Array<{
   key: keyof FeatureState;
@@ -186,26 +181,28 @@ function PreviewViewportFrame({
 }
 
 export function TopPreviewClient() {
-  const [homeLayout, setHomeLayout] = useState<HomeLayoutOption>("archive");
-  const [sessionState, setSessionState] =
-    useState<SessionStateOption>("closed");
+  const initialState = useMemo(
+    () =>
+      parseSimulatorUrlParams(
+        typeof window !== "undefined" ? window.location.search : ""
+      ),
+    []
+  );
+  const [homeLayout, setHomeLayout] = useState<HomeLayoutOption>(
+    initialState.homeLayout
+  );
+  const [sessionState, setSessionState] = useState<SessionStateOption>(
+    initialState.sessionState
+  );
   const [billsSessionStyle, setBillsSessionStyle] =
-    useState<BillsSessionStyleOption>("hero");
+    useState<BillsSessionStyleOption>(initialState.billsSessionStyle);
   const [municipalityKey, setMunicipalityKey] =
-    useState<MunicipalityPresetKey>("city");
+    useState<MunicipalityPresetKey>(initialState.municipalityKey);
   const [viewport, setViewport] = useState<ViewportOption>("desktop");
   const [copied, setCopied] = useState(false);
+  const [urlCopied, setUrlCopied] = useState(false);
 
-  const [features, setFeatures] = useState<FeatureState>({
-    bills: true,
-    featuredBills: true,
-    showFactionStances: true,
-    generalQuestions: true,
-    committeeMinutes: true,
-    pressConferences: true,
-    search: true,
-    aiChat: false,
-  });
+  const [features, setFeatures] = useState<FeatureState>(initialState.features);
 
   const municipality = MUNICIPALITY_PRESETS[municipalityKey];
   const sessions = useMemo(
@@ -286,13 +283,18 @@ export function TopPreviewClient() {
   };
 
   const configSnippet = useMemo(() => {
-    return `homeLayout: "${homeLayout}" as "bills" | "archive",
+    const billsSessionLine =
+      homeLayout === "bills"
+        ? `\nbillsSessionStyle: "${billsSessionStyle}" as "card" | "bar",`
+        : "";
+    return `homeLayout: "${homeLayout}" as "bills" | "archive",${billsSessionLine}
 executiveTitle: "${municipality.executiveTitle}",
 executiveName: "" as string,
 governmentTerm: "${municipality.governmentTerm}",
 regularSessionMonths: [${municipality.regularSessionMonths.join(", ")}] as readonly number[],
 features: {
   bills: ${features.bills} as boolean,
+  featuredBills: ${features.featuredBills} as boolean,
   showFactionStances: ${features.showFactionStances} as boolean,
   generalQuestions: ${features.generalQuestions} as boolean,
   committeeMinutes: ${features.committeeMinutes} as boolean,
@@ -302,12 +304,29 @@ features: {
   aiInterview: false as boolean,
   showTeamMiraiSection: false as boolean,
 },`;
-  }, [homeLayout, municipality, features]);
+  }, [homeLayout, billsSessionStyle, municipality, features]);
 
   const handleCopy = async () => {
     await navigator.clipboard.writeText(configSnippet);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleCopyShareUrl = async () => {
+    const query = buildSimulatorQueryString({
+      homeLayout,
+      sessionState,
+      billsSessionStyle,
+      municipalityKey,
+      features,
+    });
+    const baseUrl =
+      typeof window !== "undefined"
+        ? `${window.location.origin}${window.location.pathname}`
+        : "";
+    await navigator.clipboard.writeText(`${baseUrl}${query}`);
+    setUrlCopied(true);
+    setTimeout(() => setUrlCopied(false), 2000);
   };
 
   return (
@@ -452,18 +471,18 @@ features: {
             <Button
               type="button"
               size="sm"
-              variant={billsSessionStyle === "hero" ? "default" : "outline"}
-              onClick={() => setBillsSessionStyle("hero")}
+              variant={billsSessionStyle === "card" ? "default" : "outline"}
+              onClick={() => setBillsSessionStyle("card")}
             >
-              案1: 会期カード（進捗＋流れ）
+              案1: 会期カード（card）
             </Button>
             <Button
               type="button"
               size="sm"
-              variant={billsSessionStyle === "banner" ? "default" : "outline"}
-              onClick={() => setBillsSessionStyle("banner")}
+              variant={billsSessionStyle === "bar" ? "default" : "outline"}
+              onClick={() => setBillsSessionStyle("bar")}
             >
-              案2: 開会・閉会バー（従来型）
+              案2: 開会・閉会バー（bar）
             </Button>
           </div>
         )}
@@ -585,7 +604,7 @@ features: {
                     </div>
 
                     {/* ヒーロー直下の会期表示のみ切替（案1: 会期カード / 案2: 開会・閉会バー） */}
-                    {billsSessionStyle === "hero" ? (
+                    {billsSessionStyle === "card" ? (
                       <BillsSessionProgressCard
                         currentSession={currentSession}
                         nextSession={nextSession}
@@ -844,24 +863,44 @@ features: {
               に貼り付けて反映できます。
             </p>
           </div>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={handleCopy}
-          >
-            {copied ? (
-              <>
-                <Check className="size-3.5" />
-                コピーしました
-              </>
-            ) : (
-              <>
-                <Copy className="size-3.5" />
-                コピー
-              </>
-            )}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleCopyShareUrl}
+            >
+              {urlCopied ? (
+                <>
+                  <Check className="size-3.5" />
+                  URLをコピーしました
+                </>
+              ) : (
+                <>
+                  <Link2 className="size-3.5" />
+                  この構成のURLをコピー
+                </>
+              )}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleCopy}
+            >
+              {copied ? (
+                <>
+                  <Check className="size-3.5" />
+                  コピーしました
+                </>
+              ) : (
+                <>
+                  <Copy className="size-3.5" />
+                  設定をコピー
+                </>
+              )}
+            </Button>
+          </div>
         </div>
         <pre className="rounded-xl bg-mirai-surface p-4 text-xs overflow-x-auto text-mirai-text">
           <code>{configSnippet}</code>
