@@ -22,7 +22,7 @@ import { PastSessionsSection } from "@/components/top/past-sessions-section";
 import { Button } from "@/components/ui/button";
 import { CurrentCouncilSession } from "@/features/council-sessions/client/components/current-council-session";
 import { resolveSessionSlots } from "@/features/council-sessions/shared/utils/resolve-session-slot-status";
-import { InSessionHero } from "@/features/top-hero/server/components/in-session-hero";
+import { BillsSessionProgressCard } from "@/features/top-hero/server/components/bills-session-progress-card";
 import { PressConferenceCard } from "@/features/top-hero/server/components/press-conference-card";
 import { ArchiveHomeView } from "@/features/top-sections/server/components/archive-home-view";
 import { CommitteeSection } from "@/features/top-sections/server/components/committee-section";
@@ -455,7 +455,7 @@ features: {
               variant={billsSessionStyle === "hero" ? "default" : "outline"}
               onClick={() => setBillsSessionStyle("hero")}
             >
-              案1: 会期中ヒーロー（進捗＋流れ）
+              案1: 会期カード（進捗＋流れ）
             </Button>
             <Button
               type="button"
@@ -570,50 +570,36 @@ features: {
                   </div>
                 ) : (
                   <div className="bg-white">
-                    {/* ヒーロー＆会期表示（案1: 会期中ヒーロー / 案2: 開会・閉会バー） */}
-                    {billsSessionStyle === "hero" && currentSession ? (
-                      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-                        <InSessionHero
-                          session={currentSession}
-                          today={today}
-                          counts={{ deliberatingBills: 4, questioners: 12 }}
-                          statusLabel="いま会期中"
-                          councilName={municipality.councilName}
-                          showBills={features.bills}
-                          showGeneralQuestions={features.generalQuestions}
-                          className="rounded-[28px] bg-archive-hero p-6 pc:rounded-[32px] pc:p-8"
-                        />
+                    {/* ヒーロー（案1・案2・会期状態にかかわらず共通） */}
+                    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+                      <div className="rounded-2xl bg-mirai-gradient p-8 text-mirai-text">
+                        <p className="text-xs font-medium text-primary-accent">
+                          議案中心レイアウト（homeLayout: &quot;bills&quot;）
+                        </p>
+                        <p className="mt-2 text-xl font-bold leading-relaxed">
+                          いま{municipality.councilName}で議論されていること
+                          <br />
+                          やさしい言葉で説明します
+                        </p>
                       </div>
+                    </div>
+
+                    {/* ヒーロー直下の会期表示のみ切替（案1: 会期カード / 案2: 開会・閉会バー） */}
+                    {billsSessionStyle === "hero" ? (
+                      <BillsSessionProgressCard
+                        currentSession={currentSession}
+                        nextSession={nextSession}
+                        today={today}
+                        counts={
+                          sessionState === "in_session"
+                            ? { deliberatingBills: 4, questioners: 12 }
+                            : null
+                        }
+                        showBills={features.bills}
+                        showGeneralQuestions={features.generalQuestions}
+                      />
                     ) : (
-                      <>
-                        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-                          <div className="rounded-2xl bg-mirai-gradient p-8 text-mirai-text">
-                            <p className="text-xs font-medium text-primary-accent">
-                              議案中心レイアウト（homeLayout: &quot;bills&quot;）
-                            </p>
-                            <p className="mt-2 text-xl font-bold leading-relaxed">
-                              いま{municipality.councilName}で議論されていること
-                              <br />
-                              やさしい言葉で説明します
-                            </p>
-                            {billsSessionStyle === "hero" && nextSession && (
-                              <div className="mt-4 inline-flex flex-wrap items-center gap-2 rounded-full bg-white/85 px-3.5 py-1.5 text-xs text-mirai-text">
-                                <span className="rounded-full bg-mirai-surface-warm px-2 py-0.5 font-bold text-archive-beige-text">
-                                  閉会中
-                                </span>
-                                <span>
-                                  次回: {nextSession.name}（
-                                  {nextSession.start_date.replaceAll("-", ".")}
-                                  〜予定）
-                                </span>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                        {billsSessionStyle === "banner" && (
-                          <CurrentCouncilSession session={currentSession} />
-                        )}
-                      </>
+                      <CurrentCouncilSession session={currentSession} />
                     )}
 
                     {/* 記者会見・委員会・一般質問を議案の上へ配置（議事録ベースパーツを活用） */}
