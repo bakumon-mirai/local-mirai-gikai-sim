@@ -8,6 +8,9 @@ import {
   Megaphone,
   MessageSquareText,
   Search,
+  Sparkles,
+  Tag,
+  User,
   Users,
 } from "lucide-react";
 import Link from "next/link";
@@ -182,6 +185,7 @@ function BillsListPreview({
   municipality: MunicipalityPreset;
   features: FeatureState;
 }) {
+  const [viewMode, setViewMode] = useState<"category" | "flat">("category");
   const [selectedTag, setSelectedTag] = useState<string>("すべて");
   const tags = useMemo(
     () => [
@@ -200,7 +204,9 @@ function BillsListPreview({
     );
   }
 
-  const filtered =
+  const featuredBills = ALL_SAMPLE_BILLS.filter((b) => b.isFeatured);
+  const regularBills = ALL_SAMPLE_BILLS.filter((b) => !b.isFeatured);
+  const filteredFlat =
     selectedTag === "すべて"
       ? ALL_SAMPLE_BILLS
       : ALL_SAMPLE_BILLS.filter((b) => b.tagLabel === selectedTag);
@@ -210,66 +216,145 @@ function BillsListPreview({
       ? "mx-4 pc:mx-16 py-6 flex flex-col gap-6"
       : "max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-6";
 
+  const renderBillCard = (bill: UnifiedBill, highlight = false) => (
+    <Link
+      key={bill.id}
+      href={`/bills/${bill.id}`}
+      className={cn(
+        "rounded-2xl p-5 flex flex-col gap-2 transition-colors",
+        highlight
+          ? "border-2 border-archive-accent/40 bg-white shadow-xs hover:bg-archive-surface-tint"
+          : "border border-mirai-border bg-white hover:bg-archive-surface-tint"
+      )}
+    >
+      <div className="flex flex-wrap items-center gap-1.5">
+        {highlight && (
+          <span className="inline-flex items-center gap-1 rounded-full bg-archive-accent px-2.5 py-0.5 text-[11px] font-bold text-white">
+            <Sparkles className="size-3" />
+            注目の議案
+          </span>
+        )}
+        <span className="text-xs font-medium text-primary-accent">
+          {bill.tagLabel}
+        </span>
+        <span className="rounded-full bg-archive-pill-bg px-2 py-0.5 text-[11px] font-medium text-archive-pill-text">
+          {bill.statusLabel}
+        </span>
+        {features.showFactionStances && bill.factionNote && (
+          <span className="rounded-full bg-mirai-surface-grouped px-2 py-0.5 text-[11px] text-mirai-text-secondary">
+            {bill.factionNote}
+          </span>
+        )}
+      </div>
+      <h3 className="font-rounded text-base font-bold text-mirai-text leading-snug">
+        {bill.title}
+      </h3>
+      <p className="text-xs text-mirai-text-secondary leading-relaxed">
+        {bill.summary}
+      </p>
+      <span className="mt-auto pt-1 inline-flex items-center gap-1 text-xs font-medium text-archive-accent">
+        くわしく見る
+        <ChevronRight className="size-3.5" />
+      </span>
+    </Link>
+  );
+
   return (
     <div className={containerClass}>
-      <SubpageHeader
-        title="令和8年 9月定例会の議案一覧"
-        description={`${municipality.councilName}に上程された議案を分野別にわかりやすくまとめています。カードをクリックすると議案詳細ページへ遷移します。`}
-        breadcrumbLabel="議案一覧"
-      />
-
-      <div className="flex flex-wrap gap-2">
-        {tags.map((tag) => (
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <SubpageHeader
+          title="令和8年 9月定例会の議案一覧"
+          description={`${municipality.councilName}に上程された議案をわかりやすくまとめています。カードをクリックすると議案詳細へ遷移します。`}
+          breadcrumbLabel="議案一覧"
+        />
+        <div className="flex items-center gap-1.5 shrink-0">
           <Button
-            key={tag}
             type="button"
             size="sm"
-            variant={selectedTag === tag ? "default" : "outline"}
-            onClick={() => setSelectedTag(tag)}
+            variant={viewMode === "category" ? "default" : "outline"}
+            onClick={() => setViewMode("category")}
           >
-            {tag}
+            カテゴリ別
           </Button>
-        ))}
+          <Button
+            type="button"
+            size="sm"
+            variant={viewMode === "flat" ? "default" : "outline"}
+            onClick={() => setViewMode("flat")}
+          >
+            フラット一覧
+          </Button>
+        </div>
       </div>
 
-      <div className="grid gap-3 md:grid-cols-2">
-        {filtered.map((bill) => (
-          <Link
-            key={bill.id}
-            href={`/bills/${bill.id}`}
-            className="rounded-2xl border border-mirai-border bg-white p-5 flex flex-col gap-2 hover:bg-archive-surface-tint transition-colors"
-          >
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-xs font-medium text-primary-accent">
-                {bill.tagLabel}
-              </span>
-              <span className="rounded-full bg-archive-pill-bg px-2 py-0.5 text-[11px] font-medium text-archive-pill-text">
-                {bill.statusLabel}
-              </span>
-              {bill.isFeatured && (
-                <span className="rounded-full bg-mirai-surface-warm px-2 py-0.5 text-[11px] font-medium text-archive-beige-text">
-                  注目
-                </span>
-              )}
-              {features.showFactionStances && bill.factionNote && (
-                <span className="rounded-full bg-mirai-surface-grouped px-2 py-0.5 text-[11px] text-mirai-text-secondary">
-                  {bill.factionNote}
-                </span>
-              )}
-            </div>
-            <h2 className="font-rounded text-base font-bold text-mirai-text leading-snug">
-              {bill.title}
-            </h2>
-            <p className="text-xs text-mirai-text-secondary leading-relaxed">
-              {bill.summary}
-            </p>
-            <span className="mt-auto pt-1 inline-flex items-center gap-1 text-xs font-medium text-archive-accent">
-              くわしく見る
-              <ChevronRight className="size-3.5" />
+      {/* 注目議案の強調セクション */}
+      {features.featuredBills && featuredBills.length > 0 && (
+        <section className="rounded-[24px] border border-archive-accent/30 bg-archive-surface-tint/60 p-5 flex flex-col gap-3.5">
+          <div className="flex items-center gap-2">
+            <span className="inline-flex size-7 items-center justify-center rounded-full bg-archive-accent text-white">
+              <Sparkles className="size-4" />
             </span>
-          </Link>
-        ))}
-      </div>
+            <div>
+              <h2 className="font-rounded text-lg font-bold text-mirai-text">
+                注目の議案
+              </h2>
+              <p className="text-xs text-mirai-text-secondary">
+                市民生活への影響が大きいピックアップ議案
+              </p>
+            </div>
+          </div>
+          <div className="grid gap-3 md:grid-cols-2">
+            {featuredBills.map((bill) => renderBillCard(bill, true))}
+          </div>
+        </section>
+      )}
+
+      {viewMode === "category" ? (
+        <div className="flex flex-col gap-7">
+          {SAMPLE_REGULAR_BILL_GROUPS.map((group) => {
+            const groupBills = regularBills.filter(
+              (b) => b.tagLabel === group.tagLabel
+            );
+            return (
+              <section key={group.tagLabel} className="flex flex-col gap-3">
+                <div className="border-l-4 border-archive-accent pl-3">
+                  <h2 className="font-rounded text-lg font-bold text-mirai-text">
+                    {group.tagLabel}
+                  </h2>
+                  <p className="text-xs text-mirai-text-secondary">
+                    {group.tagDescription}
+                  </p>
+                </div>
+                <div className="grid gap-3 md:grid-cols-2">
+                  {groupBills.map((bill) => renderBillCard(bill))}
+                </div>
+              </section>
+            );
+          })}
+        </div>
+      ) : (
+        <>
+          <div className="flex flex-wrap gap-2">
+            {tags.map((tag) => (
+              <Button
+                key={tag}
+                type="button"
+                size="sm"
+                variant={selectedTag === tag ? "default" : "outline"}
+                onClick={() => setSelectedTag(tag)}
+              >
+                {tag}
+              </Button>
+            ))}
+          </div>
+
+          <div className="grid gap-3 md:grid-cols-2">
+            {filteredFlat.map((bill) =>
+              renderBillCard(bill, features.featuredBills && bill.isFeatured)
+            )}
+          </div>
+        </>
+      )}
     </div>
   );
 }
@@ -442,6 +527,14 @@ function BillDetailPreview({
   );
 }
 
+function inferQuestionTheme(text: string): string {
+  if (/子育て|通学|児童|学校|教育|給食/.test(text)) return "子育て・教育";
+  if (/防災|避難|安全|防犯|災害/.test(text)) return "防災・安全";
+  if (/交通|バス|道路|まち|駅|観光/.test(text)) return "公共交通・まちづくり";
+  if (/医療|福祉|高齢|介護|健康/.test(text)) return "医療・福祉";
+  return "行財政・デジタル";
+}
+
 function QuestionsListPreview({
   homeLayout,
   municipality,
@@ -451,6 +544,42 @@ function QuestionsListPreview({
   municipality: MunicipalityPreset;
   features: FeatureState;
 }) {
+  const [groupBy, setGroupBy] = useState<"theme" | "speaker">("theme");
+
+  const themeGroups = useMemo(() => {
+    const map = new Map<
+      string,
+      Array<{
+        id: string;
+        topicTitle: string;
+        questionSummary?: string;
+        answerSummary?: string;
+        questionerName: string;
+        questionType: string;
+      }>
+    >();
+    for (const q of SAMPLE_QUESTIONS) {
+      const topics =
+        q.topics.length > 0
+          ? q.topics
+          : [{ title: q.summary ?? "一般質問", question_summary: "", answer_summary: "" }];
+      for (const topic of topics) {
+        const theme = inferQuestionTheme(`${topic.title} ${q.summary ?? ""}`);
+        const list = map.get(theme) ?? [];
+        list.push({
+          id: `${q.id}-${topic.title}`,
+          topicTitle: topic.title,
+          questionSummary: topic.question_summary,
+          answerSummary: topic.answer_summary,
+          questionerName: q.questioner_name,
+          questionType: questionTypeLabel(q.question_type),
+        });
+        map.set(theme, list);
+      }
+    }
+    return Array.from(map.entries());
+  }, []);
+
   if (!features.generalQuestions) {
     return (
       <DisabledFeatureNotice
@@ -467,61 +596,134 @@ function QuestionsListPreview({
 
   return (
     <div className={containerClass}>
-      <SubpageHeader
-        title="代表質問・一般質問"
-        description={`${municipality.councilName}の本会議で行われた議員の質問と執行部の答弁要旨をまとめています（原文は公式会議録への出典リンクで案内）。`}
-        breadcrumbLabel="一般質問"
-      />
-
-      <div className="flex flex-col gap-3">
-        {SAMPLE_QUESTIONS.map((q) => (
-          <div
-            key={q.id}
-            className="rounded-2xl border border-mirai-border bg-white p-5 flex flex-col gap-2.5"
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <SubpageHeader
+          title="代表質問・一般質問"
+          description={`${municipality.councilName}の本会議で行われた質問と答弁の要旨です（原文は公式会議録への出典リンクで案内）。`}
+          breadcrumbLabel="一般質問"
+        />
+        <div className="flex items-center gap-1.5 shrink-0">
+          <Button
+            type="button"
+            size="sm"
+            variant={groupBy === "theme" ? "default" : "outline"}
+            onClick={() => setGroupBy("theme")}
           >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <span className="rounded-full bg-archive-pill-bg px-2.5 py-0.5 text-xs font-medium text-archive-pill-text">
-                  {questionTypeLabel(q.question_type)}
-                </span>
-                <span className="text-sm font-bold text-mirai-text">
-                  {q.questioner_name} 議員
+            <Tag className="size-3.5" />
+            テーマ別
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant={groupBy === "speaker" ? "default" : "outline"}
+            onClick={() => setGroupBy("speaker")}
+          >
+            <User className="size-3.5" />
+            議員別（人毎）
+          </Button>
+        </div>
+      </div>
+
+      {groupBy === "theme" ? (
+        <div className="flex flex-col gap-5">
+          {themeGroups.map(([theme, items]) => (
+            <section
+              key={theme}
+              className="rounded-[24px] border border-mirai-border bg-white p-5 flex flex-col gap-3"
+            >
+              <div className="flex items-center justify-between gap-2 border-b border-archive-divider pb-2.5">
+                <h2 className="font-rounded text-base sm:text-lg font-bold text-mirai-text flex items-center gap-2">
+                  <span className="inline-block size-2.5 rounded-full bg-archive-accent" />
+                  {theme}
+                </h2>
+                <span className="rounded-full bg-archive-surface-tint px-2.5 py-0.5 text-xs font-medium text-archive-accent-deep">
+                  {items.length}件
                 </span>
               </div>
-              <span className="text-xs text-mirai-text-secondary">
-                令和8年 6月定例会
-              </span>
-            </div>
 
-            {q.summary && (
-              <p className="text-sm text-mirai-text leading-relaxed">
-                {q.summary}
-              </p>
-            )}
-
-            {q.topics.length > 0 && (
-              <ul className="mt-1 flex flex-col gap-1.5 border-t border-archive-divider pt-2.5">
-                {q.topics.map((topic) => (
-                  <li
-                    key={topic.title}
-                    className="text-xs text-mirai-text-secondary flex items-start gap-2"
-                  >
-                    <span className="mt-1 size-1.5 rounded-full bg-archive-accent shrink-0" />
-                    <span>{topic.title}</span>
+              <ul className="divide-y divide-archive-divider">
+                {items.map((item) => (
+                  <li key={item.id} className="py-3 first:pt-1 last:pb-0 flex flex-col gap-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded-full bg-archive-pill-bg px-2 py-0.5 text-[11px] font-medium text-archive-pill-text">
+                        {item.questionType}
+                      </span>
+                      <span className="text-xs font-bold text-mirai-text">
+                        {item.questionerName} 議員
+                      </span>
+                    </div>
+                    <p className="font-rounded text-sm font-bold text-mirai-text leading-snug">
+                      {item.topicTitle}
+                    </p>
+                    {item.questionSummary && (
+                      <p className="text-xs text-mirai-text-secondary leading-relaxed">
+                        <span className="font-bold text-mirai-text">質問: </span>
+                        {item.questionSummary}
+                      </p>
+                    )}
+                    {item.answerSummary && (
+                      <p className="text-xs text-mirai-text-secondary leading-relaxed">
+                        <span className="font-bold text-archive-accent-deep">答弁: </span>
+                        {item.answerSummary}
+                      </p>
+                    )}
                   </li>
                 ))}
               </ul>
-            )}
+            </section>
+          ))}
+        </div>
+      ) : (
+        <div className="flex flex-col gap-3">
+          {SAMPLE_QUESTIONS.map((q) => (
+            <div
+              key={q.id}
+              className="rounded-2xl border border-mirai-border bg-white p-5 flex flex-col gap-2.5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="rounded-full bg-archive-pill-bg px-2.5 py-0.5 text-xs font-medium text-archive-pill-text">
+                    {questionTypeLabel(q.question_type)}
+                  </span>
+                  <span className="text-sm font-bold text-mirai-text">
+                    {q.questioner_name} 議員
+                  </span>
+                </div>
+                <span className="text-xs text-mirai-text-secondary">
+                  令和8年 6月定例会
+                </span>
+              </div>
 
-            <div className="flex justify-end">
-              <span className="inline-flex items-center gap-1 text-xs text-archive-accent">
-                公式会議録で発言を確認
-                <ExternalLink className="size-3" />
-              </span>
+              {q.summary && (
+                <p className="text-sm text-mirai-text leading-relaxed">
+                  {q.summary}
+                </p>
+              )}
+
+              {q.topics.length > 0 && (
+                <ul className="mt-1 flex flex-col gap-1.5 border-t border-archive-divider pt-2.5">
+                  {q.topics.map((topic) => (
+                    <li
+                      key={topic.title}
+                      className="text-xs text-mirai-text-secondary flex items-start gap-2"
+                    >
+                      <span className="mt-1 size-1.5 rounded-full bg-archive-accent shrink-0" />
+                      <span>{topic.title}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              <div className="flex justify-end">
+                <span className="inline-flex items-center gap-1 text-xs text-archive-accent">
+                  公式会議録で発言を確認
+                  <ExternalLink className="size-3" />
+                </span>
+              </div>
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
