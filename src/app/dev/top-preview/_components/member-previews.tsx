@@ -39,7 +39,15 @@ export type SampleCouncilMember = {
   committeeIds: string[];
   externalLinks: Array<{
     label: string;
-    kind: "official" | "website" | "x" | "youtube" | "note";
+    kind:
+      | "official"
+      | "website"
+      | "x"
+      | "instagram"
+      | "tiktok"
+      | "youtube"
+      | "facebook"
+      | "note";
   }>;
   memberStances: Array<{
     billId: string;
@@ -72,8 +80,10 @@ export const SAMPLE_COUNCIL_MEMBERS: SampleCouncilMember[] = [
     committeeIds: ["cm-1"],
     externalLinks: [
       { label: "議会公式プロフィール", kind: "official" },
-      { label: "公式ホームページ", kind: "website" },
+      { label: "公式HP", kind: "website" },
       { label: "X", kind: "x" },
+      { label: "Instagram", kind: "instagram" },
+      { label: "YouTube", kind: "youtube" },
       { label: "note", kind: "note" },
     ],
     memberStances: [
@@ -121,7 +131,9 @@ export const SAMPLE_COUNCIL_MEMBERS: SampleCouncilMember[] = [
     committeeIds: ["cm-2"],
     externalLinks: [
       { label: "議会公式プロフィール", kind: "official" },
-      { label: "公式ホームページ", kind: "website" },
+      { label: "公式HP", kind: "website" },
+      { label: "Instagram", kind: "instagram" },
+      { label: "TikTok", kind: "tiktok" },
       { label: "YouTube", kind: "youtube" },
     ],
     memberStances: [
@@ -165,6 +177,7 @@ export const SAMPLE_COUNCIL_MEMBERS: SampleCouncilMember[] = [
     externalLinks: [
       { label: "議会公式プロフィール", kind: "official" },
       { label: "X", kind: "x" },
+      { label: "Facebook", kind: "facebook" },
     ],
     memberStances: [
       {
@@ -382,7 +395,7 @@ export function MembersListPreview({
       </div>
 
       {/* グラデーションヘッダー */}
-      <header className="rounded-2xl bg-gradient-to-br from-mirai-gradient-start to-mirai-gradient-end px-6 py-6 flex flex-col gap-2">
+      <header className="rounded-2xl bg-gradient-to-br from-mirai-gradient-start to-mirai-gradient-end px-6 py-6 flex flex-col gap-3">
         <span className="inline-flex items-center gap-1.5 text-xs font-medium text-primary-accent bg-white/75 rounded-full px-3 py-1 w-fit">
           <Users className="size-3.5" />
           議員名簿・活動まとめ
@@ -395,6 +408,16 @@ export function MembersListPreview({
             ? "お住まいの区（選挙区）や会派・関心テーマから議員を探し、議会での一般質問や委員会での発言をまとめて確認できます。"
             : "会派や委員会・関心テーマから議員を探し、議会での一般質問や委員会での発言をまとめて確認できます。"}
         </p>
+        <div className="flex flex-wrap items-center gap-2 pt-1">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-bold text-mirai-text shadow-2xs">
+            <Globe className="size-3.5 text-primary-accent" />
+            {municipality.councilName}議員の公開 X リストを見る
+            <ExternalLink className="size-3 text-mirai-text-muted" />
+          </span>
+          <span className="text-[11px] text-mirai-text-secondary">
+            ※ 無料・API不要（閲覧には X アカウントが必要です）
+          </span>
+        </div>
       </header>
 
       {/* 絞り込みパネル */}
@@ -490,6 +513,19 @@ export function MembersListPreview({
                   {t.label} ({t.count})
                 </span>
               ))}
+            </div>
+
+            <div className="flex flex-wrap gap-1 pt-1 border-t border-archive-divider">
+              {m.externalLinks
+                .filter((l) => l.kind !== "official")
+                .map((l) => (
+                  <span
+                    key={l.label}
+                    className="rounded-md bg-mirai-surface-grouped px-1.5 py-0.5 text-[10px] font-medium text-mirai-text-secondary"
+                  >
+                    {l.label}
+                  </span>
+                ))}
             </div>
 
             <span className="mt-auto pt-1 inline-flex items-center gap-1 text-xs font-medium text-primary-accent">
@@ -810,9 +846,12 @@ export function MemberDetailPreview({
               議員の議会報告（外部RSS・任意オプション）
             </h2>
             <span className="rounded-full bg-mirai-surface-grouped px-2.5 py-0.5 text-[11px] text-mirai-text-secondary">
-              見出しとリンクのみ自動取得
+              YouTube / note / 公式ブログ / Bluesky の無料RSSのみ自動取得
             </span>
           </div>
+          <p className="text-[11px] text-mirai-text-secondary">
+            ※ X・Instagram・TikTok・Facebook は無料自動取得の対象外のため、上部の公式リンクボタンからご案内しています。見出しとリンクのみ掲載し、記事本文は保存しません。
+          </p>
           {member.reportFeeds.length > 0 ? (
             <ul className="divide-y divide-archive-divider">
               {member.reportFeeds.map((feed) => (
