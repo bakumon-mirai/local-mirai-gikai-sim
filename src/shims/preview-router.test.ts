@@ -49,6 +49,12 @@ describe("resolvePreviewHref", () => {
       pathname: "/press-conferences/2026-08-25",
       itemId: "2026-08-25",
     });
+    expect(resolvePreviewHref("/members").page).toBe("members");
+    expect(resolvePreviewHref("/members/yamada-taro")).toEqual({
+      page: "member-detail",
+      pathname: "/members/yamada-taro",
+      itemId: "yamada-taro",
+    });
   });
 
   it("検索パスからクエリ q を抽出して search に解決する", () => {

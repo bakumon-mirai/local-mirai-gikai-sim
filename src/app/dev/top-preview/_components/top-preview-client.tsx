@@ -566,6 +566,8 @@ features: {
                   key: "press-conference-detail",
                   label: `${municipality.executiveTitle}会見詳細`,
                 },
+                { key: "members", label: "議員一覧" },
+                { key: "member-detail", label: "各議員ページ" },
                 { key: "search", label: "横断検索" },
               ] as Array<{ key: PreviewPageKey; label: string }>
             ).map(({ key, label }) => (

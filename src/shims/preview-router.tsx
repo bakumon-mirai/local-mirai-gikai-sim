@@ -11,6 +11,8 @@ export type PreviewPageKey =
   | "committee-transcript"
   | "press-conferences"
   | "press-conference-detail"
+  | "members"
+  | "member-detail"
   | "search";
 
 export type PreviewRouteTarget = {
@@ -31,6 +33,8 @@ export const PREVIEW_PAGE_DEFAULT_PATH: Record<PreviewPageKey, string> = {
   "committee-transcript": "/committees/somu/cm-1/transcript",
   "press-conferences": "/press-conferences",
   "press-conference-detail": "/press-conferences/2026-08-25",
+  members: "/members",
+  "member-detail": "/members/yamada-taro",
   search: "/search",
 };
 
@@ -123,6 +127,20 @@ export function resolvePreviewHref(href: string): PreviewRouteTarget {
 
   if (pathname === "/press-conferences") {
     return { page: "press-conferences", pathname: "/press-conferences" };
+  }
+
+  if (pathname.startsWith("/members/")) {
+    const slug =
+      pathname.slice("/members/".length).split("/")[0] || undefined;
+    return {
+      page: "member-detail",
+      pathname,
+      itemId: slug,
+    };
+  }
+
+  if (pathname === "/members") {
+    return { page: "members", pathname: "/members" };
   }
 
   return { page: "home", pathname: "/" };

@@ -40,6 +40,7 @@ import {
   SAMPLE_REGULAR_BILL_GROUPS,
 } from "../_data/sample-top-data";
 import type { FeatureState, HomeLayoutOption } from "../_utils/url-state";
+import { MemberDetailPreview, MembersListPreview } from "./member-previews";
 
 type SubpageProps = {
   page: Exclude<PreviewPageKey, "home">;
@@ -3027,6 +3028,22 @@ export function SubpagePreviewRouter({
           homeLayout={homeLayout}
           municipality={municipality}
           features={features}
+        />
+      );
+    case "members":
+      return (
+        <MembersListPreview
+          homeLayout={homeLayout}
+          municipality={municipality}
+        />
+      );
+    case "member-detail":
+      return (
+        <MemberDetailPreview
+          homeLayout={homeLayout}
+          municipality={municipality}
+          features={features}
+          selectedId={selectedId}
         />
       );
     case "search":
