@@ -12,7 +12,7 @@ describe("url-state", () => {
 
   it("クエリパラメータから各設定を復元できる", () => {
     const parsed = parseSimulatorUrlParams(
-      "?layout=bills&sessionStyle=bar&muni=pref&session=in_session&page=bill-detail&bills=1&featuredBills=0&faction=0&questions=1&committee=0&press=0&search=1&chat=1"
+      "?layout=bills&sessionStyle=bar&muni=pref&session=in_session&page=bill-detail&bills=1&featuredBills=0&faction=0&questions=1&committee=0&press=0&members=0&search=1&chat=1"
     );
     expect(parsed).toEqual({
       homeLayout: "bills",
@@ -27,6 +27,7 @@ describe("url-state", () => {
         generalQuestions: true,
         committeeMinutes: false,
         pressConferences: false,
+        members: false,
         search: true,
         aiChat: true,
       },
@@ -58,6 +59,7 @@ describe("url-state", () => {
         generalQuestions: true,
         committeeMinutes: false,
         pressConferences: false,
+        members: true,
         search: true,
         aiChat: true,
       },

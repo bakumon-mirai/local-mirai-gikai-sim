@@ -28,6 +28,7 @@ export type FeatureState = {
   generalQuestions: boolean;
   committeeMinutes: boolean;
   pressConferences: boolean;
+  members: boolean;
   search: boolean;
   aiChat: boolean;
 };
@@ -54,6 +55,7 @@ export const DEFAULT_SIMULATOR_STATE: SimulatorState = {
     generalQuestions: true,
     committeeMinutes: true,
     pressConferences: true,
+    members: true,
     search: true,
     aiChat: false,
   },
@@ -134,6 +136,7 @@ export function parseSimulatorUrlParams(search: string): SimulatorState {
         d.committeeMinutes
       ),
       pressConferences: parseBoolParam(params, "press", d.pressConferences),
+      members: parseBoolParam(params, "members", d.members),
       search: parseBoolParam(params, "search", d.search),
       aiChat: parseBoolParam(params, "chat", d.aiChat),
     },
@@ -159,6 +162,7 @@ export function buildSimulatorQueryString(state: SimulatorState): string {
   params.set("questions", state.features.generalQuestions ? "1" : "0");
   params.set("committee", state.features.committeeMinutes ? "1" : "0");
   params.set("press", state.features.pressConferences ? "1" : "0");
+  params.set("members", state.features.members ? "1" : "0");
   params.set("search", state.features.search ? "1" : "0");
   params.set("chat", state.features.aiChat ? "1" : "0");
   return `?${params.toString()}`;

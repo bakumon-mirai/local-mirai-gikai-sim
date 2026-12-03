@@ -314,9 +314,11 @@ export const SAMPLE_COUNCIL_MEMBERS: SampleCouncilMember[] = [
 export function MembersListPreview({
   homeLayout,
   municipality,
+  features,
 }: {
   homeLayout: HomeLayoutOption;
   municipality: MunicipalityPreset;
+  features: FeatureState;
 }) {
   const [hasDistricts, setHasDistricts] = useState(true);
   const [selectedDistrict, setSelectedDistrict] = useState("すべて");
@@ -337,6 +339,29 @@ export function MembersListPreview({
     ],
     []
   );
+
+  if (!features.members) {
+    const disabledClass =
+      homeLayout === "archive"
+        ? "mx-4 pc:mx-16 py-8"
+        : "max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8";
+    return (
+      <div className={disabledClass}>
+        <div className="rounded-2xl border border-mirai-border bg-white p-6 text-center flex flex-col items-center gap-3">
+          <p className="text-sm font-bold text-mirai-text">
+            「議員一覧・各議員」パーツは現在 OFF になっています
+          </p>
+          <p className="text-xs text-mirai-text-secondary max-w-md">
+            本番サイトではこの機能はナビゲーションから非表示になります。上のコントロールパネルで
+            ON にするとプレビューを確認できます。
+          </p>
+          <Button variant="outline" size="sm" asChild>
+            <Link href="/">トップへ戻る</Link>
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   const filtered = SAMPLE_COUNCIL_MEMBERS.filter((m) => {
     if (hasDistricts && selectedDistrict !== "すべて" && m.district !== selectedDistrict) {

@@ -3035,6 +3035,7 @@ export function SubpagePreviewRouter({
         <MembersListPreview
           homeLayout={homeLayout}
           municipality={municipality}
+          features={features}
         />
       );
     case "member-detail":

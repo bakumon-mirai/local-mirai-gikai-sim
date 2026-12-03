@@ -102,6 +102,11 @@ const FEATURE_LABELS: Array<{
     label: "首長記者会見",
     hint: "定例会見の公開がある場合",
   },
+  {
+    key: "members",
+    label: "議員一覧・各議員",
+    hint: "PC上部メニュー表示／スマホは5枠空き時のみボトム配置",
+  },
   { key: "search", label: "横断検索・テーマ", hint: "キーワード・8テーマ検索" },
   { key: "aiChat", label: "AIチャット", hint: "LLM APIキー設定時" },
 ];
@@ -277,6 +282,7 @@ export function TopPreviewClient() {
         generalQuestions: true,
         committeeMinutes: false,
         pressConferences: false,
+        members: true,
         search: true,
         aiChat: true,
       });
@@ -293,6 +299,7 @@ export function TopPreviewClient() {
         generalQuestions: true,
         committeeMinutes: true,
         pressConferences: true,
+        members: true,
         search: true,
         aiChat: false,
       });
@@ -308,6 +315,7 @@ export function TopPreviewClient() {
       generalQuestions: true,
       committeeMinutes: false,
       pressConferences: false,
+      members: true,
       search: true,
       aiChat: false,
     });
@@ -334,6 +342,7 @@ features: {
   generalQuestions: ${features.generalQuestions} as boolean,
   committeeMinutes: ${features.committeeMinutes} as boolean,
   pressConferences: ${features.pressConferences} as boolean,
+  members: ${features.members} as boolean,
   search: ${features.search} as boolean,
   aiChat: ${features.aiChat} as boolean,
   aiInterview: false as boolean,
@@ -619,6 +628,18 @@ features: {
                   ) : (
                     <span>検索なし</span>
                   )}
+                  {homeLayout === "archive" &&
+                    viewport === "mobile" &&
+                    features.members &&
+                    !mobileNavItems.some((item) => item.href === "/members") && (
+                      <Link
+                        href="/members"
+                        className="inline-flex items-center gap-1 rounded-full bg-mirai-surface-grouped px-2 py-0.5 text-mirai-text-secondary hover:bg-archive-surface-tint"
+                      >
+                        <Menu className="size-3.5" />
+                        議員
+                      </Link>
+                    )}
                   {homeLayout === "bills" && (
                     <Link
                       href="/bills"
