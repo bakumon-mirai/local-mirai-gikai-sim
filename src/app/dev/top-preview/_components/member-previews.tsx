@@ -315,12 +315,15 @@ export function MembersListPreview({
   homeLayout,
   municipality,
   features,
+  hasDistricts,
+  onChangeHasDistricts,
 }: {
   homeLayout: HomeLayoutOption;
   municipality: MunicipalityPreset;
   features: FeatureState;
+  hasDistricts: boolean;
+  onChangeHasDistricts: (value: boolean) => void;
 }) {
-  const [hasDistricts, setHasDistricts] = useState(true);
   const [selectedDistrict, setSelectedDistrict] = useState("すべて");
   const [selectedFaction, setSelectedFaction] = useState("すべて");
   const [keyword, setKeyword] = useState("");
@@ -401,7 +404,7 @@ export function MembersListPreview({
             type="button"
             size="sm"
             variant={hasDistricts ? "default" : "outline"}
-            onClick={() => setHasDistricts(true)}
+            onClick={() => onChangeHasDistricts(true)}
           >
             選挙区あり（政令市等）
           </Button>
@@ -410,7 +413,7 @@ export function MembersListPreview({
             size="sm"
             variant={!hasDistricts ? "default" : "outline"}
             onClick={() => {
-              setHasDistricts(false);
+              onChangeHasDistricts(false);
               setSelectedDistrict("すべて");
             }}
           >
@@ -575,16 +578,19 @@ export function MemberDetailPreview({
   municipality,
   features,
   selectedId,
+  showReportRss,
+  onChangeShowReportRss,
 }: {
   homeLayout: HomeLayoutOption;
   municipality: MunicipalityPreset;
   features: FeatureState;
   selectedId?: string;
+  showReportRss: boolean;
+  onChangeShowReportRss: (value: boolean) => void;
 }) {
   const [stanceDisplay, setStanceDisplay] = useState<
     "faction-ref" | "individual" | "hidden"
   >(features.showFactionStances ? "faction-ref" : "hidden");
-  const [showReportRss, setShowReportRss] = useState(false);
 
   const member =
     SAMPLE_COUNCIL_MEMBERS.find((m) => m.slug === selectedId) ??
@@ -619,7 +625,7 @@ export function MemberDetailPreview({
             type="button"
             size="sm"
             variant={!showReportRss ? "default" : "outline"}
-            onClick={() => setShowReportRss(false)}
+            onClick={() => onChangeShowReportRss(false)}
           >
             外部リンクのみ（推奨）
           </Button>
@@ -627,7 +633,7 @@ export function MemberDetailPreview({
             type="button"
             size="sm"
             variant={showReportRss ? "default" : "outline"}
-            onClick={() => setShowReportRss(true)}
+            onClick={() => onChangeShowReportRss(true)}
           >
             議会報告RSS枠あり
           </Button>
