@@ -11,6 +11,7 @@ import {
   Search,
   Send,
   Smartphone,
+  Sparkles,
 } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
@@ -53,6 +54,12 @@ import {
   SAMPLE_REGULAR_BILL_GROUPS,
   createSampleSessions,
 } from "../_data/sample-top-data";
+import {
+  DEFAULT_DESIGN_CATALOG_CHOICES,
+  type DesignCatalogChoices,
+  buildAiHandoffPrompt,
+  getNonDefaultDesignNotes,
+} from "../_utils/ai-handoff";
 import {
   PREVIEW_FRAME_SRCDOC,
   isPreviewDocumentReady,
@@ -233,6 +240,17 @@ export function TopPreviewClient() {
   const [viewport, setViewport] = useState<ViewportOption>("desktop");
   const [copied, setCopied] = useState(false);
   const [urlCopied, setUrlCopied] = useState(false);
+  const [promptCopied, setPromptCopied] = useState(false);
+  const [designChoices, setDesignChoices] = useState<DesignCatalogChoices>(
+    DEFAULT_DESIGN_CATALOG_CHOICES
+  );
+
+  const handleChangeDesignChoice = <K extends keyof DesignCatalogChoices>(
+    key: K,
+    value: DesignCatalogChoices[K]
+  ) => {
+    setDesignChoices((prev) => ({ ...prev, [key]: value }));
+  };
 
   const [features, setFeatures] = useState<FeatureState>(initialState.features);
 
@@ -401,7 +419,7 @@ membersConfig: {
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const handleCopyShareUrl = async () => {
+  const buildCurrentShareUrl = () => {
     const query = buildSimulatorQueryString({
       homeLayout,
       sessionState,
@@ -415,10 +433,30 @@ membersConfig: {
       typeof window !== "undefined"
         ? `${window.location.origin}${window.location.pathname}`
         : "";
-    await navigator.clipboard.writeText(`${baseUrl}${query}`);
+    return `${baseUrl}${query}`;
+  };
+
+  const handleCopyShareUrl = async () => {
+    await navigator.clipboard.writeText(buildCurrentShareUrl());
     setUrlCopied(true);
     setTimeout(() => setUrlCopied(false), 2000);
   };
+
+  const handleCopyAiPrompt = async () => {
+    const prompt = buildAiHandoffPrompt({
+      configSnippet,
+      shareUrl: buildCurrentShareUrl(),
+      designChoices,
+    });
+    await navigator.clipboard.writeText(prompt);
+    setPromptCopied(true);
+    setTimeout(() => setPromptCopied(false), 2000);
+  };
+
+  const nonDefaultDesignNotes = useMemo(
+    () => getNonDefaultDesignNotes(designChoices),
+    [designChoices]
+  );
 
   return (
     <div className="flex flex-col gap-6">
@@ -735,6 +773,8 @@ membersConfig: {
                       homeLayout={homeLayout}
                       municipality={municipality}
                       features={features}
+                      designChoices={designChoices}
+                      onChangeDesignChoice={handleChangeDesignChoice}
                       selectedId={selectedItemId}
                       initialSearchQuery={previewSearchQuery}
                     />
@@ -1061,6 +1101,24 @@ membersConfig: {
           <div className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
+              variant="default"
+              size="sm"
+              onClick={handleCopyAiPrompt}
+            >
+              {promptCopied ? (
+                <>
+                  <Check className="size-3.5" />
+                  AI指示文をコピーしました
+                </>
+              ) : (
+                <>
+                  <Sparkles className="size-3.5" />
+                  AI指示文をコピー
+                </>
+              )}
+            </Button>
+            <Button
+              type="button"
               variant="outline"
               size="sm"
               onClick={handleCopyShareUrl}
@@ -1100,6 +1158,18 @@ membersConfig: {
         <pre className="rounded-xl bg-mirai-surface p-4 text-xs overflow-x-auto text-mirai-text">
           <code>{configSnippet}</code>
         </pre>
+        {nonDefaultDesignNotes.length > 0 && (
+          <div className="mt-3 rounded-xl border border-mirai-border bg-mirai-surface px-4 py-3 text-xs text-mirai-text-secondary">
+            <p className="font-bold text-mirai-text mb-1">
+              AI指示文に含まれる画面デザイン補足（標準と異なる選択）:
+            </p>
+            <ul className="list-disc pl-4 space-y-0.5">
+              {nonDefaultDesignNotes.map((note) => (
+                <li key={note}>{note}</li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
     </div>
   );

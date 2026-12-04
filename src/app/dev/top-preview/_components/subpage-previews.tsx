@@ -39,6 +39,7 @@ import {
   SAMPLE_QUESTIONS,
   SAMPLE_REGULAR_BILL_GROUPS,
 } from "../_data/sample-top-data";
+import type { DesignCatalogChoices } from "../_utils/ai-handoff";
 import type { FeatureState, HomeLayoutOption } from "../_utils/url-state";
 import { MemberDetailPreview, MembersListPreview } from "./member-previews";
 
@@ -47,6 +48,11 @@ type SubpageProps = {
   homeLayout: HomeLayoutOption;
   municipality: MunicipalityPreset;
   features: FeatureState;
+  designChoices: DesignCatalogChoices;
+  onChangeDesignChoice: <K extends keyof DesignCatalogChoices>(
+    key: K,
+    value: DesignCatalogChoices[K]
+  ) => void;
   selectedId?: string;
   initialSearchQuery?: string;
 };
@@ -615,15 +621,16 @@ function BillDetailPreview({
   municipality,
   features,
   selectedId,
+  detailStyle,
+  setDetailStyle,
 }: {
   homeLayout: HomeLayoutOption;
   municipality: MunicipalityPreset;
   features: FeatureState;
   selectedId?: string;
+  detailStyle: DesignCatalogChoices["billDetailStyle"];
+  setDetailStyle: (next: DesignCatalogChoices["billDetailStyle"]) => void;
 }) {
-  const [detailStyle, setDetailStyle] = useState<"standard" | "compact">(
-    "standard"
-  );
   const [stanceMode, setStanceMode] = useState<StanceGranularity>(
     features.showFactionStances ? "faction" : "unknown"
   );
@@ -1432,12 +1439,15 @@ function CommitteesListPreview({
   homeLayout,
   municipality,
   features,
+  viewStyle,
+  setViewStyle,
 }: {
   homeLayout: HomeLayoutOption;
   municipality: MunicipalityPreset;
   features: FeatureState;
+  viewStyle: DesignCatalogChoices["committeesListStyle"];
+  setViewStyle: (next: DesignCatalogChoices["committeesListStyle"]) => void;
 }) {
-  const [viewStyle, setViewStyle] = useState<"archive" | "filter">("archive");
   const [selectedArchiveSlug, setSelectedArchiveSlug] = useState<string | null>(
     null
   );
@@ -2019,14 +2029,16 @@ function QuestionDetailPreview({
   municipality,
   features,
   selectedId,
+  viewStyle,
+  setViewStyle,
 }: {
   homeLayout: HomeLayoutOption;
   municipality: MunicipalityPreset;
   features: FeatureState;
   selectedId?: string;
+  viewStyle: DesignCatalogChoices["questionDetailStyle"];
+  setViewStyle: (next: DesignCatalogChoices["questionDetailStyle"]) => void;
 }) {
-  const [viewStyle, setViewStyle] = useState<"chat" | "card">("chat");
-
   if (!features.generalQuestions) {
     return (
       <DisabledFeatureNotice
@@ -2210,14 +2222,16 @@ function CommitteeDetailPreview({
   municipality,
   features,
   selectedId,
+  viewStyle,
+  setViewStyle,
 }: {
   homeLayout: HomeLayoutOption;
   municipality: MunicipalityPreset;
   features: FeatureState;
   selectedId?: string;
+  viewStyle: DesignCatalogChoices["committeeDetailStyle"];
+  setViewStyle: (next: DesignCatalogChoices["committeeDetailStyle"]) => void;
 }) {
-  const [viewStyle, setViewStyle] = useState<"standard" | "simple">("standard");
-
   if (!features.committeeMinutes) {
     return (
       <DisabledFeatureNotice
@@ -2705,12 +2719,15 @@ function PressConferenceDetailPreview({
   homeLayout,
   municipality,
   features,
+  viewStyle,
+  setViewStyle,
 }: {
   homeLayout: HomeLayoutOption;
   municipality: MunicipalityPreset;
   features: FeatureState;
+  viewStyle: DesignCatalogChoices["pressDetailStyle"];
+  setViewStyle: (next: DesignCatalogChoices["pressDetailStyle"]) => void;
 }) {
-  const [viewStyle, setViewStyle] = useState<"standard" | "simple">("standard");
   const [openQaIndex, setOpenQaIndex] = useState<number | null>(0);
 
   if (!features.pressConferences) {
@@ -2950,6 +2967,8 @@ export function SubpagePreviewRouter({
   homeLayout,
   municipality,
   features,
+  designChoices,
+  onChangeDesignChoice,
   selectedId,
   initialSearchQuery,
 }: SubpageProps) {
@@ -2969,6 +2988,8 @@ export function SubpagePreviewRouter({
           municipality={municipality}
           features={features}
           selectedId={selectedId}
+          detailStyle={designChoices.billDetailStyle}
+          setDetailStyle={(v) => onChangeDesignChoice("billDetailStyle", v)}
         />
       );
     case "questions":
@@ -2986,6 +3007,8 @@ export function SubpagePreviewRouter({
           municipality={municipality}
           features={features}
           selectedId={selectedId}
+          viewStyle={designChoices.questionDetailStyle}
+          setViewStyle={(v) => onChangeDesignChoice("questionDetailStyle", v)}
         />
       );
     case "committees":
@@ -2994,6 +3017,8 @@ export function SubpagePreviewRouter({
           homeLayout={homeLayout}
           municipality={municipality}
           features={features}
+          viewStyle={designChoices.committeesListStyle}
+          setViewStyle={(v) => onChangeDesignChoice("committeesListStyle", v)}
         />
       );
     case "committee-detail":
@@ -3003,6 +3028,8 @@ export function SubpagePreviewRouter({
           municipality={municipality}
           features={features}
           selectedId={selectedId}
+          viewStyle={designChoices.committeeDetailStyle}
+          setViewStyle={(v) => onChangeDesignChoice("committeeDetailStyle", v)}
         />
       );
     case "committee-transcript":
@@ -3028,6 +3055,8 @@ export function SubpagePreviewRouter({
           homeLayout={homeLayout}
           municipality={municipality}
           features={features}
+          viewStyle={designChoices.pressDetailStyle}
+          setViewStyle={(v) => onChangeDesignChoice("pressDetailStyle", v)}
         />
       );
     case "members":
