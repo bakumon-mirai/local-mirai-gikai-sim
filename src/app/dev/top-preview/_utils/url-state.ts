@@ -4,6 +4,7 @@ import type { MunicipalityPresetKey } from "../_data/sample-top-data";
 export type HomeLayoutOption = "bills" | "archive";
 export type SessionStateOption = "closed" | "in_session";
 export type BillsSessionStyleOption = "card" | "bar";
+export type StanceGranularityOption = "faction" | "member" | "none";
 
 const VALID_PAGES = new Set<PreviewPageKey>([
   "home",
@@ -25,6 +26,7 @@ export type FeatureState = {
   bills: boolean;
   featuredBills: boolean;
   showFactionStances: boolean;
+  billDiscussions: boolean;
   generalQuestions: boolean;
   committeeMinutes: boolean;
   pressConferences: boolean;
@@ -37,6 +39,7 @@ export type SimulatorState = {
   homeLayout: HomeLayoutOption;
   sessionState: SessionStateOption;
   billsSessionStyle: BillsSessionStyleOption;
+  stanceGranularity: StanceGranularityOption;
   municipalityKey: MunicipalityPresetKey;
   page: PreviewPageKey;
   features: FeatureState;
@@ -46,12 +49,14 @@ export const DEFAULT_SIMULATOR_STATE: SimulatorState = {
   homeLayout: "archive",
   sessionState: "closed",
   billsSessionStyle: "card",
+  stanceGranularity: "faction",
   municipalityKey: "city",
   page: "home",
   features: {
     bills: true,
     featuredBills: true,
     showFactionStances: true,
+    billDiscussions: true,
     generalQuestions: true,
     committeeMinutes: true,
     pressConferences: true,
@@ -111,20 +116,31 @@ export function parseSimulatorUrlParams(search: string): SimulatorState {
       : DEFAULT_SIMULATOR_STATE.page;
 
   const d = DEFAULT_SIMULATOR_STATE.features;
+  const showFactionStances = parseBoolParam(
+    params,
+    "faction",
+    d.showFactionStances
+  );
+  const rawStance = params.get("stance");
+  const stanceGranularity: StanceGranularityOption =
+    rawStance === "faction" || rawStance === "member" || rawStance === "none"
+      ? rawStance
+      : showFactionStances
+        ? DEFAULT_SIMULATOR_STATE.stanceGranularity
+        : "none";
+
   return {
     homeLayout,
     sessionState,
     billsSessionStyle,
+    stanceGranularity,
     municipalityKey,
     page,
     features: {
       bills: parseBoolParam(params, "bills", d.bills),
       featuredBills: parseBoolParam(params, "featuredBills", d.featuredBills),
-      showFactionStances: parseBoolParam(
-        params,
-        "faction",
-        d.showFactionStances
-      ),
+      showFactionStances: stanceGranularity === "faction",
+      billDiscussions: parseBoolParam(params, "discussions", d.billDiscussions),
       generalQuestions: parseBoolParam(
         params,
         "questions",
@@ -158,7 +174,9 @@ export function buildSimulatorQueryString(state: SimulatorState): string {
   }
   params.set("bills", state.features.bills ? "1" : "0");
   params.set("featuredBills", state.features.featuredBills ? "1" : "0");
-  params.set("faction", state.features.showFactionStances ? "1" : "0");
+  params.set("stance", state.stanceGranularity);
+  params.set("faction", state.stanceGranularity === "faction" ? "1" : "0");
+  params.set("discussions", state.features.billDiscussions ? "1" : "0");
   params.set("questions", state.features.generalQuestions ? "1" : "0");
   params.set("committee", state.features.committeeMinutes ? "1" : "0");
   params.set("press", state.features.pressConferences ? "1" : "0");

@@ -64,6 +64,7 @@ import {
   type FeatureState,
   type HomeLayoutOption,
   type SessionStateOption,
+  type StanceGranularityOption,
   buildSimulatorQueryString,
   parseSimulatorUrlParams,
 } from "../_utils/url-state";
@@ -86,6 +87,11 @@ const FEATURE_LABELS: Array<{
     key: "showFactionStances",
     label: "会派別賛否",
     hint: "会派別データがある場合",
+  },
+  {
+    key: "billDiscussions",
+    label: "議案の議論・質疑",
+    hint: "議案詳細の要約＋折りたたみ質疑ログ",
   },
   {
     key: "generalQuestions",
@@ -210,6 +216,8 @@ export function TopPreviewClient() {
   );
   const [billsSessionStyle, setBillsSessionStyle] =
     useState<BillsSessionStyleOption>(initialState.billsSessionStyle);
+  const [stanceGranularity, setStanceGranularity] =
+    useState<StanceGranularityOption>(initialState.stanceGranularity);
   const [municipalityKey, setMunicipalityKey] =
     useState<MunicipalityPresetKey>(initialState.municipalityKey);
   const [activePage, setActivePage] = useState<PreviewPageKey>(
@@ -275,10 +283,12 @@ export function TopPreviewClient() {
       setHomeLayout("bills");
       setMunicipalityKey("city");
       setSessionState("closed");
+      setStanceGranularity("faction");
       setFeatures({
         bills: true,
         featuredBills: true,
         showFactionStances: true,
+        billDiscussions: true,
         generalQuestions: true,
         committeeMinutes: false,
         pressConferences: false,
@@ -292,10 +302,12 @@ export function TopPreviewClient() {
       setHomeLayout("archive");
       setMunicipalityKey("pref");
       setSessionState("closed");
+      setStanceGranularity("faction");
       setFeatures({
         bills: true,
         featuredBills: true,
         showFactionStances: true,
+        billDiscussions: true,
         generalQuestions: true,
         committeeMinutes: true,
         pressConferences: true,
@@ -308,10 +320,12 @@ export function TopPreviewClient() {
     setHomeLayout("archive");
     setMunicipalityKey("town");
     setSessionState("closed");
+    setStanceGranularity("none");
     setFeatures({
       bills: true,
       featuredBills: false,
       showFactionStances: false,
+      billDiscussions: true,
       generalQuestions: true,
       committeeMinutes: false,
       pressConferences: false,
@@ -322,7 +336,21 @@ export function TopPreviewClient() {
   };
 
   const toggleFeature = (key: keyof FeatureState) => {
-    setFeatures((prev) => ({ ...prev, [key]: !prev[key] }));
+    setFeatures((prev) => {
+      const nextValue = !prev[key];
+      if (key === "showFactionStances") {
+        setStanceGranularity(nextValue ? "faction" : "none");
+      }
+      return { ...prev, [key]: nextValue };
+    });
+  };
+
+  const handleSelectStanceGranularity = (next: StanceGranularityOption) => {
+    setStanceGranularity(next);
+    setFeatures((prev) => ({
+      ...prev,
+      showFactionStances: next === "faction",
+    }));
   };
 
   const configSnippet = useMemo(() => {
@@ -330,6 +358,7 @@ export function TopPreviewClient() {
       homeLayout === "bills"
         ? `\nbillsSessionStyle: "${billsSessionStyle}" as "card" | "bar",`
         : "";
+    const hasDistricts = municipalityKey !== "town";
     return `homeLayout: "${homeLayout}" as "bills" | "archive",${billsSessionLine}
 executiveTitle: "${municipality.executiveTitle}",
 executiveName: "" as string,
@@ -338,7 +367,8 @@ regularSessionMonths: [${municipality.regularSessionMonths.join(", ")}] as reado
 features: {
   bills: ${features.bills} as boolean,
   featuredBills: ${features.featuredBills} as boolean,
-  showFactionStances: ${features.showFactionStances} as boolean,
+  showFactionStances: ${stanceGranularity === "faction"} as boolean,
+  billDiscussions: ${features.billDiscussions} as boolean,
   generalQuestions: ${features.generalQuestions} as boolean,
   committeeMinutes: ${features.committeeMinutes} as boolean,
   pressConferences: ${features.pressConferences} as boolean,
@@ -347,8 +377,23 @@ features: {
   aiChat: ${features.aiChat} as boolean,
   aiInterview: false as boolean,
   showTeamMiraiSection: false as boolean,
+},
+billsConfig: {
+  stanceGranularity: "${stanceGranularity}" as "faction" | "member" | "none",
+},
+membersConfig: {
+  hasDistricts: ${hasDistricts} as boolean,
+  xListUrl: "" as string,
+  enableReportRss: false as boolean,
 },`;
-  }, [homeLayout, billsSessionStyle, municipality, features]);
+  }, [
+    homeLayout,
+    billsSessionStyle,
+    stanceGranularity,
+    municipalityKey,
+    municipality,
+    features,
+  ]);
 
   const handleCopy = async () => {
     await navigator.clipboard.writeText(configSnippet);
@@ -361,6 +406,7 @@ features: {
       homeLayout,
       sessionState,
       billsSessionStyle,
+      stanceGranularity,
       municipalityKey,
       page: activePage,
       features,
@@ -550,6 +596,29 @@ features: {
               </Button>
             ))}
           </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-bold text-mirai-text-secondary">
+            議案の賛否表示（billsConfig.stanceGranularity）:
+          </span>
+          {(
+            [
+              { key: "faction", label: "会派別（faction）" },
+              { key: "member", label: "議員個人別（member）" },
+              { key: "none", label: "表示なし（none）" },
+            ] as const
+          ).map(({ key, label }) => (
+            <Button
+              key={key}
+              type="button"
+              size="sm"
+              variant={stanceGranularity === key ? "default" : "outline"}
+              onClick={() => handleSelectStanceGranularity(key)}
+            >
+              {label}
+            </Button>
+          ))}
         </div>
 
         <div className="flex flex-col gap-2 border-t border-mirai-border pt-4">
