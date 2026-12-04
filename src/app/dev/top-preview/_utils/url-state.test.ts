@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { DEFAULT_DESIGN_CATALOG_CHOICES } from "./ai-handoff";
 import {
   DEFAULT_SIMULATOR_STATE,
   buildSimulatorQueryString,
@@ -12,7 +13,7 @@ describe("url-state", () => {
 
   it("クエリパラメータから各設定を復元できる", () => {
     const parsed = parseSimulatorUrlParams(
-      "?layout=bills&sessionStyle=bar&muni=pref&session=in_session&page=bill-detail&bills=1&featuredBills=0&stance=member&discussions=0&questions=1&committee=0&press=0&members=0&search=1&chat=1"
+      "?layout=bills&sessionStyle=bar&muni=pref&session=in_session&page=bill-detail&bills=1&featuredBills=0&stance=member&discussions=0&questions=1&committee=0&press=0&members=0&districts=0&rss=1&search=1&chat=1&billDetail=compact&questionDetail=card&committeesList=filter&committeeDetail=simple&pressDetail=simple"
     );
     expect(parsed).toEqual({
       homeLayout: "bills",
@@ -20,6 +21,8 @@ describe("url-state", () => {
       billsSessionStyle: "bar",
       stanceGranularity: "member",
       municipalityKey: "pref",
+      hasDistricts: false,
+      enableReportRss: true,
       page: "bill-detail",
       features: {
         bills: true,
@@ -33,12 +36,27 @@ describe("url-state", () => {
         search: true,
         aiChat: true,
       },
+      designChoices: {
+        billDetailStyle: "compact",
+        questionDetailStyle: "card",
+        committeesListStyle: "filter",
+        committeeDetailStyle: "simple",
+        pressDetailStyle: "simple",
+      },
     });
+  });
+
+  it("districts未指定時はmuni=townならfalse、それ以外はtrueになる", () => {
+    expect(parseSimulatorUrlParams("?muni=town").hasDistricts).toBe(false);
+    expect(parseSimulatorUrlParams("?muni=city").hasDistricts).toBe(true);
+    expect(parseSimulatorUrlParams("?muni=city&districts=0").hasDistricts).toBe(
+      false
+    );
   });
 
   it("不正なパラメータ値は既定値へフォールバックする", () => {
     const parsed = parseSimulatorUrlParams(
-      "?layout=unknown&muni=mars&bills=maybe&stance=invalid"
+      "?layout=unknown&muni=mars&bills=maybe&stance=invalid&billDetail=invalid&questionDetail=invalid&committeesList=invalid&committeeDetail=invalid&pressDetail=invalid"
     );
     expect(parsed.homeLayout).toBe(DEFAULT_SIMULATOR_STATE.homeLayout);
     expect(parsed.municipalityKey).toBe(
@@ -48,6 +66,7 @@ describe("url-state", () => {
       DEFAULT_SIMULATOR_STATE.stanceGranularity
     );
     expect(parsed.features.bills).toBe(DEFAULT_SIMULATOR_STATE.features.bills);
+    expect(parsed.designChoices).toEqual(DEFAULT_DESIGN_CATALOG_CHOICES);
   });
 
   it("シリアライズとパースが往復で一致する", () => {
@@ -57,6 +76,8 @@ describe("url-state", () => {
       billsSessionStyle: "bar" as const,
       stanceGranularity: "none" as const,
       municipalityKey: "town" as const,
+      hasDistricts: false,
+      enableReportRss: true,
       page: "committees" as const,
       features: {
         bills: true,
@@ -69,6 +90,13 @@ describe("url-state", () => {
         members: true,
         search: true,
         aiChat: true,
+      },
+      designChoices: {
+        billDetailStyle: "compact" as const,
+        questionDetailStyle: "card" as const,
+        committeesListStyle: "filter" as const,
+        committeeDetailStyle: "simple" as const,
+        pressDetailStyle: "simple" as const,
       },
     };
     const qs = buildSimulatorQueryString(state);

@@ -48,6 +48,10 @@ type SubpageProps = {
   homeLayout: HomeLayoutOption;
   municipality: MunicipalityPreset;
   features: FeatureState;
+  hasDistricts: boolean;
+  onChangeHasDistricts: (value: boolean) => void;
+  enableReportRss: boolean;
+  onChangeEnableReportRss: (value: boolean) => void;
   designChoices: DesignCatalogChoices;
   onChangeDesignChoice: <K extends keyof DesignCatalogChoices>(
     key: K,
@@ -2967,6 +2971,10 @@ export function SubpagePreviewRouter({
   homeLayout,
   municipality,
   features,
+  hasDistricts,
+  onChangeHasDistricts,
+  enableReportRss,
+  onChangeEnableReportRss,
   designChoices,
   onChangeDesignChoice,
   selectedId,
@@ -3065,6 +3073,8 @@ export function SubpagePreviewRouter({
           homeLayout={homeLayout}
           municipality={municipality}
           features={features}
+          hasDistricts={hasDistricts}
+          onChangeHasDistricts={onChangeHasDistricts}
         />
       );
     case "member-detail":
@@ -3074,6 +3084,8 @@ export function SubpagePreviewRouter({
           municipality={municipality}
           features={features}
           selectedId={selectedId}
+          showReportRss={enableReportRss}
+          onChangeShowReportRss={onChangeEnableReportRss}
         />
       );
     case "search":

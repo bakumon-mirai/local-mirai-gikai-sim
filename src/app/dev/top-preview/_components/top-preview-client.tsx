@@ -55,7 +55,6 @@ import {
   createSampleSessions,
 } from "../_data/sample-top-data";
 import {
-  DEFAULT_DESIGN_CATALOG_CHOICES,
   type DesignCatalogChoices,
   buildAiHandoffPrompt,
   getNonDefaultDesignNotes,
@@ -227,6 +226,12 @@ export function TopPreviewClient() {
     useState<StanceGranularityOption>(initialState.stanceGranularity);
   const [municipalityKey, setMunicipalityKey] =
     useState<MunicipalityPresetKey>(initialState.municipalityKey);
+  const [hasDistricts, setHasDistricts] = useState<boolean>(
+    initialState.hasDistricts
+  );
+  const [enableReportRss, setEnableReportRss] = useState<boolean>(
+    initialState.enableReportRss
+  );
   const [activePage, setActivePage] = useState<PreviewPageKey>(
     initialState.page
   );
@@ -242,7 +247,7 @@ export function TopPreviewClient() {
   const [urlCopied, setUrlCopied] = useState(false);
   const [promptCopied, setPromptCopied] = useState(false);
   const [designChoices, setDesignChoices] = useState<DesignCatalogChoices>(
-    DEFAULT_DESIGN_CATALOG_CHOICES
+    initialState.designChoices
   );
 
   const handleChangeDesignChoice = <K extends keyof DesignCatalogChoices>(
@@ -300,6 +305,7 @@ export function TopPreviewClient() {
     if (preset === "bills-tier2") {
       setHomeLayout("bills");
       setMunicipalityKey("city");
+      setHasDistricts(true);
       setSessionState("closed");
       setStanceGranularity("faction");
       setFeatures({
@@ -319,6 +325,7 @@ export function TopPreviewClient() {
     if (preset === "archive-full") {
       setHomeLayout("archive");
       setMunicipalityKey("pref");
+      setHasDistricts(true);
       setSessionState("closed");
       setStanceGranularity("faction");
       setFeatures({
@@ -337,6 +344,7 @@ export function TopPreviewClient() {
     }
     setHomeLayout("archive");
     setMunicipalityKey("town");
+    setHasDistricts(false);
     setSessionState("closed");
     setStanceGranularity("none");
     setFeatures({
@@ -376,7 +384,6 @@ export function TopPreviewClient() {
       homeLayout === "bills"
         ? `\nbillsSessionStyle: "${billsSessionStyle}" as "card" | "bar",`
         : "";
-    const hasDistricts = municipalityKey !== "town";
     return `homeLayout: "${homeLayout}" as "bills" | "archive",${billsSessionLine}
 executiveTitle: "${municipality.executiveTitle}",
 executiveName: "" as string,
@@ -402,13 +409,14 @@ billsConfig: {
 membersConfig: {
   hasDistricts: ${hasDistricts} as boolean,
   xListUrl: "" as string,
-  enableReportRss: false as boolean,
+  enableReportRss: ${enableReportRss} as boolean,
 },`;
   }, [
     homeLayout,
     billsSessionStyle,
     stanceGranularity,
-    municipalityKey,
+    hasDistricts,
+    enableReportRss,
     municipality,
     features,
   ]);
@@ -426,8 +434,11 @@ membersConfig: {
       billsSessionStyle,
       stanceGranularity,
       municipalityKey,
+      hasDistricts,
+      enableReportRss,
       page: activePage,
       features,
+      designChoices,
     });
     const baseUrl =
       typeof window !== "undefined"
@@ -541,7 +552,10 @@ membersConfig: {
                   type="button"
                   size="sm"
                   variant={municipalityKey === key ? "default" : "outline"}
-                  onClick={() => setMunicipalityKey(key)}
+                  onClick={() => {
+                    setMunicipalityKey(key);
+                    setHasDistricts(key !== "town");
+                  }}
                 >
                   {MUNICIPALITY_PRESETS[key].cityName.replace("サンプル", "")}
                 </Button>
@@ -659,6 +673,30 @@ membersConfig: {
           ))}
         </div>
 
+        {features.members && (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-bold text-mirai-text-secondary">
+              議員ページの補助設定:
+            </span>
+            <Button
+              type="button"
+              size="sm"
+              variant={hasDistricts ? "default" : "outline"}
+              onClick={() => setHasDistricts((prev) => !prev)}
+            >
+              選挙区絞り込み: {hasDistricts ? "あり" : "なし（全市一括）"}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={enableReportRss ? "default" : "outline"}
+              onClick={() => setEnableReportRss((prev) => !prev)}
+            >
+              議員の発信まとめ（RSS）: {enableReportRss ? "ON" : "OFF"}
+            </Button>
+          </div>
+        )}
+
         <div className="flex flex-col gap-2 border-t border-mirai-border pt-4">
           <span className="text-xs font-bold text-mirai-text-secondary">
             表示ページ（プレビュー内のナビ・カードをクリックしても遷移できます）
@@ -773,6 +811,10 @@ membersConfig: {
                       homeLayout={homeLayout}
                       municipality={municipality}
                       features={features}
+                      hasDistricts={hasDistricts}
+                      onChangeHasDistricts={setHasDistricts}
+                      enableReportRss={enableReportRss}
+                      onChangeEnableReportRss={setEnableReportRss}
                       designChoices={designChoices}
                       onChangeDesignChoice={handleChangeDesignChoice}
                       selectedId={selectedItemId}

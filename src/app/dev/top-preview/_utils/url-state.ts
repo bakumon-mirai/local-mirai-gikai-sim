@@ -1,5 +1,9 @@
 import type { PreviewPageKey } from "@/shims/preview-router";
 import type { MunicipalityPresetKey } from "../_data/sample-top-data";
+import {
+  DEFAULT_DESIGN_CATALOG_CHOICES,
+  type DesignCatalogChoices,
+} from "./ai-handoff";
 
 export type HomeLayoutOption = "bills" | "archive";
 export type SessionStateOption = "closed" | "in_session";
@@ -41,8 +45,11 @@ export type SimulatorState = {
   billsSessionStyle: BillsSessionStyleOption;
   stanceGranularity: StanceGranularityOption;
   municipalityKey: MunicipalityPresetKey;
+  hasDistricts: boolean;
+  enableReportRss: boolean;
   page: PreviewPageKey;
   features: FeatureState;
+  designChoices: DesignCatalogChoices;
 };
 
 export const DEFAULT_SIMULATOR_STATE: SimulatorState = {
@@ -51,6 +58,8 @@ export const DEFAULT_SIMULATOR_STATE: SimulatorState = {
   billsSessionStyle: "card",
   stanceGranularity: "faction",
   municipalityKey: "city",
+  hasDistricts: true,
+  enableReportRss: false,
   page: "home",
   features: {
     bills: true,
@@ -64,6 +73,7 @@ export const DEFAULT_SIMULATOR_STATE: SimulatorState = {
     search: true,
     aiChat: false,
   },
+  designChoices: DEFAULT_DESIGN_CATALOG_CHOICES,
 };
 
 function parseBoolParam(
@@ -129,12 +139,55 @@ export function parseSimulatorUrlParams(search: string): SimulatorState {
         ? DEFAULT_SIMULATOR_STATE.stanceGranularity
         : "none";
 
+  const hasDistricts = parseBoolParam(
+    params,
+    "districts",
+    municipalityKey !== "town"
+  );
+  const enableReportRss = parseBoolParam(
+    params,
+    "rss",
+    DEFAULT_SIMULATOR_STATE.enableReportRss
+  );
+
+  const rawBillDetail = params.get("billDetail");
+  const billDetailStyle: DesignCatalogChoices["billDetailStyle"] =
+    rawBillDetail === "standard" || rawBillDetail === "compact"
+      ? rawBillDetail
+      : DEFAULT_DESIGN_CATALOG_CHOICES.billDetailStyle;
+
+  const rawQuestionDetail = params.get("questionDetail");
+  const questionDetailStyle: DesignCatalogChoices["questionDetailStyle"] =
+    rawQuestionDetail === "chat" || rawQuestionDetail === "card"
+      ? rawQuestionDetail
+      : DEFAULT_DESIGN_CATALOG_CHOICES.questionDetailStyle;
+
+  const rawCommitteesList = params.get("committeesList");
+  const committeesListStyle: DesignCatalogChoices["committeesListStyle"] =
+    rawCommitteesList === "archive" || rawCommitteesList === "filter"
+      ? rawCommitteesList
+      : DEFAULT_DESIGN_CATALOG_CHOICES.committeesListStyle;
+
+  const rawCommitteeDetail = params.get("committeeDetail");
+  const committeeDetailStyle: DesignCatalogChoices["committeeDetailStyle"] =
+    rawCommitteeDetail === "standard" || rawCommitteeDetail === "simple"
+      ? rawCommitteeDetail
+      : DEFAULT_DESIGN_CATALOG_CHOICES.committeeDetailStyle;
+
+  const rawPressDetail = params.get("pressDetail");
+  const pressDetailStyle: DesignCatalogChoices["pressDetailStyle"] =
+    rawPressDetail === "standard" || rawPressDetail === "simple"
+      ? rawPressDetail
+      : DEFAULT_DESIGN_CATALOG_CHOICES.pressDetailStyle;
+
   return {
     homeLayout,
     sessionState,
     billsSessionStyle,
     stanceGranularity,
     municipalityKey,
+    hasDistricts,
+    enableReportRss,
     page,
     features: {
       bills: parseBoolParam(params, "bills", d.bills),
@@ -155,6 +208,13 @@ export function parseSimulatorUrlParams(search: string): SimulatorState {
       members: parseBoolParam(params, "members", d.members),
       search: parseBoolParam(params, "search", d.search),
       aiChat: parseBoolParam(params, "chat", d.aiChat),
+    },
+    designChoices: {
+      billDetailStyle,
+      questionDetailStyle,
+      committeesListStyle,
+      committeeDetailStyle,
+      pressDetailStyle,
     },
   };
 }
@@ -181,7 +241,41 @@ export function buildSimulatorQueryString(state: SimulatorState): string {
   params.set("committee", state.features.committeeMinutes ? "1" : "0");
   params.set("press", state.features.pressConferences ? "1" : "0");
   params.set("members", state.features.members ? "1" : "0");
+  params.set("districts", state.hasDistricts ? "1" : "0");
+  if (state.enableReportRss) {
+    params.set("rss", "1");
+  }
   params.set("search", state.features.search ? "1" : "0");
   params.set("chat", state.features.aiChat ? "1" : "0");
+  if (
+    state.designChoices.billDetailStyle !==
+    DEFAULT_DESIGN_CATALOG_CHOICES.billDetailStyle
+  ) {
+    params.set("billDetail", state.designChoices.billDetailStyle);
+  }
+  if (
+    state.designChoices.questionDetailStyle !==
+    DEFAULT_DESIGN_CATALOG_CHOICES.questionDetailStyle
+  ) {
+    params.set("questionDetail", state.designChoices.questionDetailStyle);
+  }
+  if (
+    state.designChoices.committeesListStyle !==
+    DEFAULT_DESIGN_CATALOG_CHOICES.committeesListStyle
+  ) {
+    params.set("committeesList", state.designChoices.committeesListStyle);
+  }
+  if (
+    state.designChoices.committeeDetailStyle !==
+    DEFAULT_DESIGN_CATALOG_CHOICES.committeeDetailStyle
+  ) {
+    params.set("committeeDetail", state.designChoices.committeeDetailStyle);
+  }
+  if (
+    state.designChoices.pressDetailStyle !==
+    DEFAULT_DESIGN_CATALOG_CHOICES.pressDetailStyle
+  ) {
+    params.set("pressDetail", state.designChoices.pressDetailStyle);
+  }
   return `?${params.toString()}`;
 }
