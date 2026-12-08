@@ -59,6 +59,7 @@ import {
   buildAiHandoffPrompt,
   getNonDefaultDesignNotes,
 } from "../_utils/ai-handoff";
+import { type LayoutPresetKey, getLayoutPresetConfig } from "../_utils/presets";
 import {
   PREVIEW_FRAME_SRCDOC,
   isPreviewDocumentReady,
@@ -299,66 +300,12 @@ export function TopPreviewClient() {
     [features, municipality.executiveTitle]
   );
 
-  const applyPreset = (
-    preset: "bills-tier2" | "archive-full" | "archive-town"
-  ) => {
-    if (preset === "bills-tier2") {
-      setHomeLayout("bills");
-      setMunicipalityKey("city");
-      setHasDistricts(true);
-      setSessionState("closed");
-      setStanceGranularity("faction");
-      setFeatures({
-        bills: true,
-        featuredBills: true,
-        showFactionStances: true,
-        billDiscussions: true,
-        generalQuestions: true,
-        committeeMinutes: false,
-        pressConferences: false,
-        members: true,
-        search: true,
-        aiChat: true,
-      });
-      return;
-    }
-    if (preset === "archive-full") {
-      setHomeLayout("archive");
-      setMunicipalityKey("pref");
-      setHasDistricts(true);
-      setSessionState("closed");
-      setStanceGranularity("faction");
-      setFeatures({
-        bills: true,
-        featuredBills: true,
-        showFactionStances: true,
-        billDiscussions: true,
-        generalQuestions: true,
-        committeeMinutes: true,
-        pressConferences: true,
-        members: true,
-        search: true,
-        aiChat: false,
-      });
-      return;
-    }
-    setHomeLayout("archive");
-    setMunicipalityKey("town");
-    setHasDistricts(false);
-    setSessionState("closed");
-    setStanceGranularity("none");
-    setFeatures({
-      bills: true,
-      featuredBills: false,
-      showFactionStances: false,
-      billDiscussions: true,
-      generalQuestions: true,
-      committeeMinutes: false,
-      pressConferences: false,
-      members: true,
-      search: true,
-      aiChat: false,
-    });
+  const applyPreset = (preset: LayoutPresetKey) => {
+    const next = getLayoutPresetConfig(preset);
+    setHomeLayout(next.homeLayout);
+    setSessionState(next.sessionState);
+    setStanceGranularity(next.stanceGranularity);
+    setFeatures(next.features);
   };
 
   const toggleFeature = (key: keyof FeatureState) => {
@@ -486,7 +433,7 @@ membersConfig: {
       <div className="rounded-2xl border border-mirai-border bg-white p-5 flex flex-col gap-5">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-bold text-mirai-text-secondary mr-1">
-            おすすめプリセット:
+            構成プリセット:
           </span>
           <Button
             type="button"
@@ -502,7 +449,7 @@ membersConfig: {
             size="sm"
             onClick={() => applyPreset("archive-full")}
           >
-            議事録中心（フル構成・県議会型）
+            議事録中心（フル構成）
           </Button>
           <Button
             type="button"
@@ -510,8 +457,11 @@ membersConfig: {
             size="sm"
             onClick={() => applyPreset("archive-town")}
           >
-            議事録中心（小規模町・記者会見/委員会なし）
+            議事録中心（シンプル・記者会見/委員会なし）
           </Button>
+          <span className="text-xs text-mirai-text-secondary">
+            ※自治体タイプ・選挙区設定は維持されます
+          </span>
         </div>
 
         <div className="grid gap-4 md:grid-cols-3">
